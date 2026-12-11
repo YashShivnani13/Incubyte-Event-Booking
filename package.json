@@ -1,25 +1,14 @@
 {
-  "name": "stagepass-monorepo",
+  "name": "app",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.0.0",
   "type": "module",
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
-    "dev": "tsx server.ts",
-    "start": "node server.ts",
+    "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit",
-    "lint:rules": "eslint firestore.rules",
-    "test": "vitest run",
-    "test:shared": "npm --workspace=@stagepass/shared run test",
-    "test:backend": "npm --workspace=@stagepass/backend run test",
-    "test:frontend": "npm --workspace=@stagepass/frontend run test",
-    "test:rules": "vitest run firestore.rules.test.ts",
-    "test:e2e": "playwright test"
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
