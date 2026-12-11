@@ -8,8 +8,16 @@ import {
   type User,
 } from 'firebase/auth';
 import { ValidationError } from '@stagepass/shared';
-import { auth, googleProvider } from '../../config/firebase.ts';
+import { auth, googleProvider, isFirebaseConfigured } from '../../config/firebase.ts';
 import type { AuthIdentity, IAuthGateway } from '../interfaces/IAuthGateway.ts';
+
+function assertFirebaseConfigured(): void {
+  if (!isFirebaseConfigured) {
+    throw new ValidationError(
+      'Firebase configuration is missing. Copy .env.example to .env.local and add your VITE_FIREBASE_* values.',
+    );
+  }
+}
 
 function toAuthIdentity(user: User, fallbackName?: string): AuthIdentity {
   return {
@@ -45,11 +53,16 @@ function mapFirebaseAuthError(error: unknown): Error {
 
 export class FirebaseAuthGateway implements IAuthGateway {
   getCurrentIdentity(): AuthIdentity | null {
+    if (!isFirebaseConfigured) return null;
     const current = auth.currentUser;
     return current ? toAuthIdentity(current) : null;
   }
 
   subscribeAuthState(listener: (identity: AuthIdentity | null) => void): () => void {
+    if (!isFirebaseConfigured) {
+      listener(null);
+      return () => {};
+    }
     return onAuthStateChanged(auth, (user) => {
       listener(user ? toAuthIdentity(user) : null);
     });
@@ -60,6 +73,7 @@ export class FirebaseAuthGateway implements IAuthGateway {
     email: string,
     password: string,
   ): Promise<AuthIdentity> {
+    assertFirebaseConfigured();
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(cred.user, { displayName });
@@ -70,6 +84,7 @@ export class FirebaseAuthGateway implements IAuthGateway {
   }
 
   async signInWithEmail(email: string, password: string): Promise<AuthIdentity> {
+    assertFirebaseConfigured();
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       return toAuthIdentity(cred.user);
@@ -79,6 +94,7 @@ export class FirebaseAuthGateway implements IAuthGateway {
   }
 
   async signInWithGoogle(): Promise<AuthIdentity> {
+    assertFirebaseConfigured();
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       return toAuthIdentity(cred.user);
@@ -88,6 +104,7 @@ export class FirebaseAuthGateway implements IAuthGateway {
   }
 
   async signOut(): Promise<void> {
+    if (!isFirebaseConfigured) return;
     await signOut(auth);
   }
 }

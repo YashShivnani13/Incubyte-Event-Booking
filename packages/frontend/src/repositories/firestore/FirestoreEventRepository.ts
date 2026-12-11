@@ -31,7 +31,7 @@ import {
   type StagepassEvent,
   type UpdateEventInput,
 } from '@stagepass/shared';
-import { db } from '../../config/firebase.ts';
+import { db, isFirebaseConfigured } from '../../config/firebase.ts';
 import { OperationType, handleFirestoreError } from '../../config/firestoreErrors.ts';
 import type {
   EventPageOptions,
@@ -73,6 +73,7 @@ function generateEventId(): string {
 
 export class FirestoreEventRepository implements IEventReadRepository, IEventWriteRepository {
   async getById(eventId: string): Promise<StagepassEvent | null> {
+    if (!isFirebaseConfigured) return null;
     const path = `events/${eventId}`;
     try {
       const snap = await getDoc(doc(db, 'events', eventId));
@@ -90,6 +91,9 @@ export class FirestoreEventRepository implements IEventReadRepository, IEventWri
     filters: EventSearchFilters,
     options: EventPageOptions,
   ): Promise<PaginatedResult<StagepassEvent>> {
+    if (!isFirebaseConfigured) {
+      return { items: [], nextCursor: null, hasMore: false };
+    }
     const path = 'events';
     try {
       const pageSize = Math.max(1, Math.min(options.pageSize, 50));

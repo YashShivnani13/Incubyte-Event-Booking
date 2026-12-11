@@ -36,8 +36,10 @@ Stagepass is a full-stack serverless Event Ticket Booking System built with **Re
 - Node.js 20+ and npm 10+
 - Firebase CLI (`npm install -g firebase-tools`) if running local Emulators or deploying rules/indexes
 
-### 2. Install & Run Development Server
+### 2. Configure Environment & Install
+Copy `.env.example` to `.env.local` (ignored by Git) and fill in your Firebase Web SDK values (`VITE_FIREBASE_*`), then install and run:
 ```bash
+cp .env.example .env.local
 npm install
 npm run dev
 ```
