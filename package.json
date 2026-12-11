@@ -7,7 +7,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
@@ -15,6 +16,7 @@
     "lint:rules": "eslint firestore.rules",
     "test": "vitest run",
     "test:shared": "npm --workspace=@stagepass/shared run test",
+    "test:backend": "npm --workspace=@stagepass/backend run test",
     "test:frontend": "npm --workspace=@stagepass/frontend run test",
     "test:rules": "vitest run firestore.rules.test.ts",
     "test:e2e": "playwright test"

@@ -10,6 +10,7 @@ export default defineConfig({
       '@': rootDir,
       '@stagepass/shared': path.resolve(rootDir, 'packages/shared/src/index.ts'),
       '@stagepass/frontend': path.resolve(rootDir, 'packages/frontend/src'),
+      '@stagepass/backend': path.resolve(rootDir, 'packages/backend/src/index.ts'),
     },
   },
   test: {
@@ -20,6 +21,14 @@ export default defineConfig({
           name: 'shared',
           environment: 'node',
           include: ['packages/shared/src/__tests__/**/*.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'backend',
+          environment: 'node',
+          include: ['packages/backend/src/__tests__/**/*.test.ts'],
         },
       },
       {

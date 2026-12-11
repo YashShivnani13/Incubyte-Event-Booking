@@ -25,6 +25,9 @@
       "@stagepass/shared": [
         "./packages/shared/src/index.ts"
       ],
+      "@stagepass/backend": [
+        "./packages/backend/src/index.ts"
+      ],
       "@stagepass/frontend/*": [
         "./packages/frontend/src/*"
       ]
