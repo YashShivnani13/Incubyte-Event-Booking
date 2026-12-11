@@ -45,15 +45,20 @@ export function TopBar({ onNotify }: { onNotify?: (msg: string) => void }) {
           )}
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           {session ? (
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              Sign Out
-            </button>
+            <>
+              <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
+                {session.profile.displayName}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                Sign Out
+              </button>
+            </>
           ) : (
             <Link
               to="/auth"

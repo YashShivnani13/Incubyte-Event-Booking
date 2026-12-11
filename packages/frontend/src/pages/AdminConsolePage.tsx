@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, RotateCcw, Search, ShieldAlert } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
+import { Plus, RotateCcw, Search } from 'lucide-react';
 import {
   EVENT_CATEGORIES,
   formatInrFromPaise,
@@ -90,8 +90,12 @@ export function AdminConsolePage({
 
   useEffect(() => {
     if (!authReady) return;
+    if (session && !session.isAdmin) {
+      onNotify('error', 'Administrator access required.');
+      return;
+    }
     void loadConsoleData();
-  }, [authReady, loadConsoleData]);
+  }, [authReady, loadConsoleData, onNotify, session]);
 
   const stats = useMemo(
     () => adminService.computeStats(events, bookings),
@@ -116,29 +120,12 @@ export function AdminConsolePage({
     );
   }
 
-  if (!session?.isAdmin) {
-    return (
-      <main className="max-w-3xl mx-auto px-6 py-16">
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-4">
-          <ShieldAlert className="w-10 h-10 text-amber-600 mx-auto" aria-hidden="true" />
-          <h1 className="font-display text-2xl font-bold text-slate-900">
-            Administrator access required
-          </h1>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
-            This console is restricted to authorized Stagepass administrators. Sign in with an
-            administrator account or return to the public events marketplace.
-          </p>
-          <div className="pt-2">
-            <Link
-              to="/"
-              className="inline-block px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors"
-            >
-              Return to Events
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
+  if (!session) {
+    return <Navigate to="/auth" state={{ from: '/admin' }} replace />;
+  }
+
+  if (!session.isAdmin) {
+    return <Navigate to="/" replace />;
   }
 
   function announceSuccess(text: string) {

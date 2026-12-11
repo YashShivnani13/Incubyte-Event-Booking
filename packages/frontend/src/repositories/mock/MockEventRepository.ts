@@ -233,7 +233,7 @@ export class MockEventRepository implements IEventReadRepository, IEventWriteRep
     return { ...updated };
   }
 
-  async seedDirectEvent(input: CreateEventInput): Promise<StagepassEvent> {
+  seedDirectEventSync(input: CreateEventInput): StagepassEvent {
     const code = normalizeEventCode(input.eventCode);
     this.counter += 1;
     const id = `evt-${this.counter}`;
@@ -259,6 +259,10 @@ export class MockEventRepository implements IEventReadRepository, IEventWriteRep
     this.codeLocks.set(code, id);
     this.events.set(id, record);
     return { ...record };
+  }
+
+  async seedDirectEvent(input: CreateEventInput): Promise<StagepassEvent> {
+    return this.seedDirectEventSync(input);
   }
 
   async setEventDateForTest(eventId: string, dateTime: Date): Promise<void> {

@@ -20,11 +20,15 @@ export class MockBookingRepository implements IBookingRepository {
 
   constructor(private readonly eventRepo: MockEventRepository) {}
 
-  async bookTickets(command: BookTicketsCommand): Promise<Booking> {
-    const event = await this.eventRepo.getById(command.eventId);
-    if (!event) {
-      throw new NotFoundError('Event not found.');
-    }
+  seedBookingSync(event: {
+    id: string;
+    eventCode: string;
+    name: string;
+    venue: string;
+    dateTime: Date;
+    ticketPricePaise: number;
+    seatsAvailable: number;
+  }, command: BookTicketsCommand): Booking {
     if (event.dateTime.getTime() <= Date.now()) {
       throw new ValidationError('Cannot book tickets for an event that has already started.');
     }
@@ -55,6 +59,14 @@ export class MockBookingRepository implements IBookingRepository {
 
     this.bookings.set(bookingId, booking);
     return { ...booking };
+  }
+
+  async bookTickets(command: BookTicketsCommand): Promise<Booking> {
+    const event = await this.eventRepo.getById(command.eventId);
+    if (!event) {
+      throw new NotFoundError('Event not found.');
+    }
+    return this.seedBookingSync(event, command);
   }
 
   async cancelBooking(command: CancelBookingCommand): Promise<Booking> {

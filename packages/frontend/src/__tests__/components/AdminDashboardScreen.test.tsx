@@ -156,7 +156,7 @@ describe('Stagepass Admin Dashboard Screen', () => {
   it('restricts /admin access for unauthenticated and regular users and blocks service mutations', async () => {
     const guestRender = renderAdminRoute();
     expect(
-      await screen.findByRole('heading', { name: /administrator access required/i }),
+      await screen.findByRole('heading', { name: /sign in to stagepass/i }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /create event/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/total events/i)).not.toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('Stagepass Admin Dashboard Screen', () => {
     signInAsRegularUser();
     const userRender = renderAdminRoute();
     expect(
-      await screen.findByRole('heading', { name: /administrator access required/i }),
+      await screen.findByRole('heading', { name: /reserve verified seats for upcoming live events/i }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /create event/i })).not.toBeInTheDocument();
     userRender.unmount();

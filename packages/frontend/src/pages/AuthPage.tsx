@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 
 export function AuthPage({
@@ -7,7 +7,7 @@ export function AuthPage({
 }: {
   onNotify: (type: 'success' | 'error', text: string) => void;
 }) {
-  const { signInWithEmail, registerWithEmail, signInWithGoogle } = useAuth();
+  const { session, authReady, signInWithEmail, registerWithEmail, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = ((location.state as { from?: string } | null)?.from) || '/';
@@ -19,19 +19,36 @@ export function AuthPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (!authReady) {
+    return (
+      <main className="max-w-7xl mx-auto px-6 py-12 flex items-center justify-center" aria-busy="true">
+        <div className="w-full max-w-md h-96 bg-white border border-slate-200 rounded-2xl animate-pulse" />
+      </main>
+    );
+  }
+
+  if (session) {
+    const safeTarget = redirectTo === '/admin' && !session.isAdmin ? '/' : redirectTo;
+    return <Navigate to={safeTarget} replace />;
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      if (mode === 'register') {
-        await registerWithEmail(displayName, email, password);
-        onNotify('success', 'Account created. Welcome to Stagepass.');
-      } else {
-        await signInWithEmail(email, password);
-        onNotify('success', 'Signed in successfully.');
-      }
-      navigate(redirectTo);
+      const nextSession =
+        mode === 'register'
+          ? await registerWithEmail(displayName, email, password)
+          : await signInWithEmail(email, password);
+      onNotify(
+        'success',
+        mode === 'register'
+          ? 'Account created. Welcome to Stagepass.'
+          : 'Signed in successfully.',
+      );
+      const safeTarget = redirectTo === '/admin' && !nextSession.isAdmin ? '/' : redirectTo;
+      navigate(safeTarget, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed.');
       setSubmitting(false);
@@ -42,9 +59,10 @@ export function AuthPage({
     setError(null);
     setSubmitting(true);
     try {
-      await signInWithGoogle();
+      const nextSession = await signInWithGoogle();
       onNotify('success', 'Signed in with Google.');
-      navigate(redirectTo);
+      const safeTarget = redirectTo === '/admin' && !nextSession.isAdmin ? '/' : redirectTo;
+      navigate(safeTarget, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Google sign-in failed.');
       setSubmitting(false);
@@ -98,7 +116,7 @@ export function AuthPage({
           <div className="flex-grow border-t border-slate-200" />
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           {mode === 'register' && (
             <div>
               <label htmlFor="auth-name" className="block text-sm font-medium text-slate-700 mb-1">

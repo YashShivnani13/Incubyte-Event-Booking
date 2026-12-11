@@ -41,14 +41,25 @@ export class AuthService {
   ): Promise<AuthSession> {
     const cleanName = displayName.trim();
     const cleanEmail = email.trim().toLowerCase();
-    if (cleanName.length < 1 || cleanName.length > 100) {
-      throw new ValidationError('Display name must be between 1 and 100 characters.');
+    if (!cleanName) {
+      throw new ValidationError('Full name is required.');
+    }
+    if (cleanName.length > 100) {
+      throw new ValidationError('Full name must be 100 characters or fewer.');
+    }
+    if (!cleanEmail) {
+      throw new ValidationError('Email address is required.');
     }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
       throw new ValidationError('Please enter a valid email address.');
     }
-    if (password.length < 6) {
-      throw new ValidationError('Password must be at least 6 characters.');
+    if (!password) {
+      throw new ValidationError('Password is required.');
+    }
+    if (password.length < 6 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      throw new ValidationError(
+        'Password is too weak. Use at least 6 characters with both letters and numbers.',
+      );
     }
 
     const identity = await this.authGateway.registerWithEmail(cleanName, cleanEmail, password);
@@ -58,13 +69,26 @@ export class AuthService {
       identity.displayName,
     );
     const isAdmin = await this.userRepository.isAdmin(identity.uid);
-    return { identity, profile, isAdmin };
+    return {
+      identity,
+      profile: { ...profile, role: isAdmin ? 'admin' : profile.role },
+      isAdmin,
+    };
   }
 
   async signInWithEmail(email: string, password: string): Promise<AuthSession> {
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !password) {
-      throw new ValidationError('Email and password are required.');
+    if (!cleanEmail && !password) {
+      throw new ValidationError('Email address and password are required.');
+    }
+    if (!cleanEmail) {
+      throw new ValidationError('Email address is required.');
+    }
+    if (!password) {
+      throw new ValidationError('Password is required.');
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
+      throw new ValidationError('Please enter a valid email address.');
     }
     const identity = await this.authGateway.signInWithEmail(cleanEmail, password);
     const profile = await this.userRepository.ensureUserProfile(

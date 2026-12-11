@@ -9,25 +9,51 @@ import { MockBookingRepository } from './MockBookingRepository.ts';
 import { MockEventRepository } from './MockEventRepository.ts';
 import { MockUserRepository } from './MockUserRepository.ts';
 
-export function createSeededMockServices(): StagepassServices {
-  const authGateway = new MockAuthGateway();
+export const PREDEFINED_MOCK_ACCOUNTS = {
+  admin: {
+    uid: 'mock-admin-1',
+    email: 'admin@stagepass.in',
+    displayName: 'Stagepass Ops',
+    password: 'AdminPass123!',
+  },
+  attendee: {
+    uid: 'seed-attendee',
+    email: 'ananya@stagepass.in',
+    displayName: 'Ananya Rao',
+    password: 'Stagepass123!',
+  },
+} as const;
+
+export function createSeededMockServices(storage?: Storage | null): StagepassServices {
+  const authGateway = new MockAuthGateway(storage === undefined ? undefined : { storage });
   const userRepo = new MockUserRepository();
   const eventRepo = new MockEventRepository();
   const bookingRepo = new MockBookingRepository(eventRepo);
 
-  userRepo.seedAdmin('mock-admin-1', 'admin@stagepass.in', 'Stagepass Ops');
+  authGateway.seedAccount(PREDEFINED_MOCK_ACCOUNTS.admin);
+  authGateway.seedAccount(PREDEFINED_MOCK_ACCOUNTS.attendee);
+
+  userRepo.seedAdmin(
+    PREDEFINED_MOCK_ACCOUNTS.admin.uid,
+    PREDEFINED_MOCK_ACCOUNTS.admin.email,
+    PREDEFINED_MOCK_ACCOUNTS.admin.displayName,
+  );
+  void userRepo.ensureUserProfile(
+    PREDEFINED_MOCK_ACCOUNTS.attendee.uid,
+    PREDEFINED_MOCK_ACCOUNTS.attendee.email,
+    PREDEFINED_MOCK_ACCOUNTS.attendee.displayName,
+  );
 
   for (const entry of createMockEventsSeed()) {
-    void eventRepo.seedDirectEvent(entry.input).then(async (evt) => {
-      if (entry.prebookTickets && entry.prebookTickets > 0 && !entry.isPast) {
-        await bookingRepo.bookTickets({
-          userId: 'seed-attendee',
-          userEmail: 'seed.attendee@stagepass.in',
-          eventId: evt.id,
-          tickets: entry.prebookTickets,
-        });
-      }
-    });
+    const evt = eventRepo.seedDirectEventSync(entry.input);
+    if (entry.prebookTickets && entry.prebookTickets > 0 && !entry.isPast) {
+      bookingRepo.seedBookingSync(evt, {
+        userId: PREDEFINED_MOCK_ACCOUNTS.attendee.uid,
+        userEmail: PREDEFINED_MOCK_ACCOUNTS.attendee.email,
+        eventId: evt.id,
+        tickets: entry.prebookTickets,
+      });
+    }
   }
 
   return {
