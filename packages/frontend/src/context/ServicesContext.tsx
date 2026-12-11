@@ -1,8 +1,10 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { isFirebaseConfigured } from '../config/firebase.ts';
 import { FirebaseAuthGateway } from '../repositories/firestore/FirebaseAuthGateway.ts';
 import { FirestoreBookingRepository } from '../repositories/firestore/FirestoreBookingRepository.ts';
 import { FirestoreEventRepository } from '../repositories/firestore/FirestoreEventRepository.ts';
 import { FirestoreUserRepository } from '../repositories/firestore/FirestoreUserRepository.ts';
+import { createSeededMockServices } from '../repositories/mock/createMockServices.ts';
 import { AdminService } from '../services/AdminService.ts';
 import { AuthService } from '../services/AuthService.ts';
 import { BookingService } from '../services/BookingService.ts';
@@ -18,6 +20,10 @@ export interface StagepassServices {
 const ServicesContext = createContext<StagepassServices | null>(null);
 
 export function createDefaultServices(): StagepassServices {
+  if (!isFirebaseConfigured) {
+    return createSeededMockServices();
+  }
+
   const authGateway = new FirebaseAuthGateway();
   const userRepo = new FirestoreUserRepository();
   const eventRepo = new FirestoreEventRepository();

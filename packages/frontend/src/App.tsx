@@ -6,6 +6,7 @@ import { TopBar } from './components/TopBar.tsx';
 import { AuthProvider } from './context/AuthContext.tsx';
 import { AdminConsolePage } from './pages/AdminConsolePage.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
+import { EventDetailsPage } from './pages/EventDetailsPage.tsx';
 import { MarketplacePage } from './pages/MarketplacePage.tsx';
 import { MyBookingsPage } from './pages/MyBookingsPage.tsx';
 
@@ -24,6 +25,7 @@ export function StagepassAppShell() {
           <div className="flex-1">
             <Routes>
               <Route path="/" element={<MarketplacePage onNotify={notify} />} />
+              <Route path="/events/:eventId" element={<EventDetailsPage onNotify={notify} />} />
               <Route path="/auth" element={<AuthPage onNotify={notify} />} />
               <Route path="/bookings" element={<MyBookingsPage onNotify={notify} />} />
               <Route path="/admin" element={<AdminConsolePage onNotify={notify} />} />

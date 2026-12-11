@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Calendar, Ticket } from 'lucide-react';
 import {
   CATEGORY_DEFAULT_IMAGES,
@@ -35,10 +36,15 @@ export function EventCard({
   const isLowSeats = !isDisabled && event.seatsAvailable <= 10;
 
   const imageSrc = event.imageUrl || CATEGORY_DEFAULT_IMAGES[event.category];
+  const detailsPath = `/events/${event.id}`;
 
   return (
     <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col transition-transform duration-150 hover:-translate-y-0.5">
-      <div className="aspect-[4/3] bg-slate-100 overflow-hidden relative">
+      <Link
+        to={detailsPath}
+        aria-label={`View details for ${event.name}`}
+        className="block aspect-[4/3] bg-slate-100 overflow-hidden relative"
+      >
         {!imgFailed && imageSrc ? (
           <img
             src={imageSrc}
@@ -53,7 +59,7 @@ export function EventCard({
             <span className="text-xs font-mono text-slate-500">{event.eventCode}</span>
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="p-6 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-2">
@@ -66,7 +72,9 @@ export function EventCard({
           </div>
 
           <h3 className="font-display text-lg font-semibold text-slate-900 leading-snug text-balance">
-            {event.name}
+            <Link to={detailsPath} className="hover:text-indigo-600 transition-colors">
+              {event.name}
+            </Link>
           </h3>
 
           <div className="flex items-center gap-1.5 text-sm text-slate-600">
@@ -79,6 +87,13 @@ export function EventCard({
               {event.description}
             </p>
           )}
+
+          <Link
+            to={detailsPath}
+            className="inline-block text-xs font-medium text-indigo-600 hover:text-indigo-700 pt-0.5"
+          >
+            View Details
+          </Link>
         </div>
 
         <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
