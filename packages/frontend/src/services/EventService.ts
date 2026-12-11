@@ -1,4 +1,5 @@
 import {
+  ConflictError,
   ForbiddenError,
   validateCreateEventInput,
   validateSeatAddition,
@@ -16,11 +17,16 @@ import type {
 } from '../repositories/interfaces/IEventRepository.ts';
 import type { IUserRepository } from '../repositories/interfaces/IUserRepository.ts';
 
+export interface EventBookingLookup {
+  hasConfirmedBookingsForEvent(eventId: string): Promise<boolean>;
+}
+
 export class EventService {
   constructor(
     private readonly eventReadRepo: IEventReadRepository,
     private readonly eventWriteRepo: IEventWriteRepository,
     private readonly userRepo: IUserRepository,
+    private readonly bookingLookup?: EventBookingLookup,
   ) {}
 
   async getEventById(eventId: string): Promise<StagepassEvent | null> {
@@ -56,6 +62,14 @@ export class EventService {
 
   async deleteEvent(callerUid: string, eventId: string): Promise<void> {
     await this.assertAdmin(callerUid);
+    if (this.bookingLookup) {
+      const hasConfirmed = await this.bookingLookup.hasConfirmedBookingsForEvent(eventId);
+      if (hasConfirmed) {
+        throw new ConflictError(
+          'Cannot delete this event because confirmed bookings exist.',
+        );
+      }
+    }
     await this.eventWriteRepo.deleteEvent(eventId);
   }
 

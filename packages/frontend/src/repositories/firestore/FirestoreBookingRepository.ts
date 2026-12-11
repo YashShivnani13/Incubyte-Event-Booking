@@ -205,6 +205,46 @@ export class FirestoreBookingRepository implements IBookingRepository {
       handleFirestoreError(error, OperationType.LIST, path);
     }
   }
+
+  async listAllBookings(limitCount = 500): Promise<Booking[]> {
+    const path = 'bookings';
+    try {
+      const q = query(
+        collection(db, 'bookings'),
+        orderBy('bookedAt', 'desc'),
+        limit(limitCount),
+      );
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => mapBookingDoc(d.id, d.data()));
+    } catch (error) {
+      if (isMissingIndexError(error)) {
+        try {
+          const snap = await getDocs(collection(db, 'bookings'));
+          return snap.docs
+            .map((d) => mapBookingDoc(d.id, d.data()))
+            .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime())
+            .slice(0, limitCount);
+        } catch (fallbackError) {
+          handleFirestoreError(fallbackError, OperationType.LIST, path);
+        }
+      }
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  }
+
+  async hasConfirmedBookingsForEvent(eventId: string): Promise<boolean> {
+    const path = 'bookings';
+    try {
+      const q = query(
+        collection(db, 'bookings'),
+        where('eventId', '==', eventId),
+      );
+      const snap = await getDocs(q);
+      return snap.docs.some((d) => d.data().status === 'confirmed');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  }
 }
 
 function isMissingIndexError(error: unknown): boolean {

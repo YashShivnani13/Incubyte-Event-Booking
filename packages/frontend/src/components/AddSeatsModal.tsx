@@ -63,7 +63,7 @@ export function AddSeatsModal({
           <strong className="text-slate-900">{event.totalSeats}</strong> seats available.
         </p>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
             <label htmlFor="seats-to-add" className="block text-sm font-medium text-slate-700 mb-1">
               Additional Seats

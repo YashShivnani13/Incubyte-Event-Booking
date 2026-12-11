@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import {
+  CATEGORY_DEFAULT_IMAGES,
   EVENT_CATEGORIES,
   formatPaiseToRupeesInput,
   parseRupeesToPaise,
@@ -42,6 +43,7 @@ export function AdminEventModal({
   const [totalSeats, setTotalSeats] = useState(
     editingEvent ? String(editingEvent.totalSeats) : '',
   );
+  const [imageUrl, setImageUrl] = useState(editingEvent?.imageUrl ?? '');
   const [description, setDescription] = useState(editingEvent?.description ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export function AdminEventModal({
     try {
       const ticketPricePaise = parseRupeesToPaise(priceRupees);
       const parsedDate = new Date(dateTimeLocal);
+      const trimmedImageUrl = imageUrl.trim();
 
       if (editingEvent) {
         await onUpdate(editingEvent.id, {
@@ -64,6 +67,7 @@ export function AdminEventModal({
           description,
           dateTime: parsedDate,
           ticketPricePaise,
+          imageUrl: trimmedImageUrl || CATEGORY_DEFAULT_IMAGES[category],
         });
       } else {
         const seats = Number(totalSeats);
@@ -76,6 +80,7 @@ export function AdminEventModal({
           dateTime: parsedDate,
           ticketPricePaise,
           totalSeats: seats,
+          imageUrl: trimmedImageUrl || undefined,
         });
       }
       onClose();
@@ -107,7 +112,7 @@ export function AdminEventModal({
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="evt-code" className="block text-sm font-medium text-slate-700 mb-1">
@@ -223,6 +228,23 @@ export function AdminEventModal({
               />
             </div>
           )}
+
+          <div>
+            <label htmlFor="evt-image" className="block text-sm font-medium text-slate-700 mb-1">
+              Image URL
+            </label>
+            <input
+              id="evt-image"
+              type="text"
+              placeholder="https://... or /src/assets/images/..."
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <p className="text-xs text-slate-500 mt-1">
+              Optional. Leave blank to use the default category cover image.
+            </p>
+          </div>
 
           <div>
             <label htmlFor="evt-desc" className="block text-sm font-medium text-slate-700 mb-1">

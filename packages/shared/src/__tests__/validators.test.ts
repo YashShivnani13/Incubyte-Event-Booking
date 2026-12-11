@@ -81,6 +81,46 @@ describe('Shared Domain Money & Validation Helpers (TDD)', () => {
           totalSeats: 10,
         }),
       ).toThrow();
+
+      expect(() =>
+        validateCreateEventInput({
+          eventCode: 'CONF-27',
+          name: 'Free Summit',
+          venue: 'Venue',
+          category: 'conference',
+          description: '',
+          dateTime: future,
+          ticketPricePaise: 0,
+          totalSeats: 10,
+        }),
+      ).toThrow();
+
+      expect(() =>
+        validateCreateEventInput({
+          eventCode: 'CONF-28',
+          name: 'Past Summit',
+          venue: 'Venue',
+          category: 'conference',
+          description: '',
+          dateTime: new Date(Date.now() - 60_000),
+          ticketPricePaise: 1000,
+          totalSeats: 10,
+        }),
+      ).toThrow();
+
+      expect(() =>
+        validateCreateEventInput({
+          eventCode: 'CONF-29',
+          name: 'Bad Image Summit',
+          venue: 'Venue',
+          category: 'conference',
+          description: '',
+          dateTime: future,
+          ticketPricePaise: 1000,
+          totalSeats: 10,
+          imageUrl: 'javascript:alert(1)',
+        }),
+      ).toThrow();
     });
   });
 

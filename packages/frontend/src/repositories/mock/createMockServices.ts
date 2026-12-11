@@ -32,8 +32,8 @@ export function createSeededMockServices(): StagepassServices {
 
   return {
     authService: new AuthService(authGateway, userRepo),
-    eventService: new EventService(eventRepo, eventRepo, userRepo),
+    eventService: new EventService(eventRepo, eventRepo, userRepo, bookingRepo),
     bookingService: new BookingService(bookingRepo, eventRepo),
-    adminService: new AdminService(userRepo),
+    adminService: new AdminService(userRepo, eventRepo, bookingRepo),
   };
 }

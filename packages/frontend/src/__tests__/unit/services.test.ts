@@ -35,9 +35,9 @@ describe('Stagepass Domain Services (Red-Green-Refactor TDD)', () => {
     bookingRepo = new MockBookingRepository(eventRepo);
 
     authService = new AuthService(authGateway, userRepo);
-    eventService = new EventService(eventRepo, eventRepo, userRepo);
+    eventService = new EventService(eventRepo, eventRepo, userRepo, bookingRepo);
     bookingService = new BookingService(bookingRepo, eventRepo);
-    adminService = new AdminService(userRepo);
+    adminService = new AdminService(userRepo, eventRepo, bookingRepo);
 
     userRepo.seedAdmin('admin-1', 'admin@stagepass.in', 'Ops Admin');
   });
@@ -313,6 +313,75 @@ describe('Stagepass Domain Services (Red-Green-Refactor TDD)', () => {
       await expect(bookingService.cancelBooking('user-1', booking.id)).rejects.toThrow(
         ValidationError,
       );
+    });
+  });
+
+  describe('AdminService & Confirmed-Booking Deletion Guard', () => {
+    it('prevents deleting events with confirmed bookings and allows deleting once cancelled', async () => {
+      const evt = await eventService.createEvent('admin-1', {
+        eventCode: 'DEL-GUARD-01',
+        name: 'Protected Concert',
+        venue: 'Mumbai Dome',
+        category: 'concert',
+        description: 'Cannot delete while booked.',
+        dateTime: futureDate(6),
+        ticketPricePaise: 100000,
+        totalSeats: 20,
+      });
+
+      const booking = await bookingService.bookTickets('user-1', 'user1@stagepass.in', evt.id, 2);
+
+      await expect(eventService.deleteEvent('admin-1', evt.id)).rejects.toThrow(ConflictError);
+
+      await bookingService.cancelBooking('user-1', booking.id);
+      await expect(eventService.deleteEvent('admin-1', evt.id)).resolves.toBeUndefined();
+      expect(await eventService.getEventById(evt.id)).toBeNull();
+    });
+
+    it('restricts dashboard snapshots to admins and computes overview stats accurately', async () => {
+      const regular = await authService.registerWithEmail(
+        'Normal Attendee',
+        'normal@stagepass.in',
+        'StrongPass123!',
+      );
+
+      await expect(adminService.getDashboardSnapshot(regular.profile.uid)).rejects.toThrow(
+        ForbiddenError,
+      );
+
+      const e1 = await eventService.createEvent('admin-1', {
+        eventCode: 'STAT-01',
+        name: 'Upcoming Live',
+        venue: 'Arena 1',
+        category: 'concert',
+        description: 'Live concert',
+        dateTime: futureDate(4),
+        ticketPricePaise: 150000,
+        totalSeats: 10,
+      });
+      await eventRepo.seedDirectEvent({
+        eventCode: 'STAT-PAST',
+        name: 'Past Show',
+        venue: 'Arena 2',
+        category: 'theatre',
+        description: 'Past event',
+        dateTime: pastDate(2),
+        ticketPricePaise: 80000,
+        totalSeats: 50,
+      });
+
+      const b1 = await bookingService.bookTickets('user-1', 'u1@stagepass.in', e1.id, 3);
+      const b2 = await bookingService.bookTickets('user-2', 'u2@stagepass.in', e1.id, 2);
+      await bookingService.cancelBooking('user-2', b2.id);
+
+      const snapshot = await adminService.getDashboardSnapshot('admin-1');
+      expect(snapshot.stats).toEqual({
+        totalEvents: 2,
+        upcomingEvents: 1,
+        totalBookings: 2,
+        confirmedBookings: 1,
+        ticketsSold: b1.tickets,
+      });
     });
   });
 });

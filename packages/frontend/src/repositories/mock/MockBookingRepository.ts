@@ -95,4 +95,17 @@ export class MockBookingRepository implements IBookingRepository {
       .slice(0, pageSize)
       .map((b) => ({ ...b }));
   }
+
+  async listAllBookings(limitCount = 500): Promise<Booking[]> {
+    return Array.from(this.bookings.values())
+      .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime())
+      .slice(0, limitCount)
+      .map((b) => ({ ...b }));
+  }
+
+  async hasConfirmedBookingsForEvent(eventId: string): Promise<boolean> {
+    return Array.from(this.bookings.values()).some(
+      (b) => b.eventId === eventId && b.status === 'confirmed',
+    );
+  }
 }

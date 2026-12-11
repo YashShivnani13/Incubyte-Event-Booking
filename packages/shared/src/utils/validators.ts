@@ -78,6 +78,27 @@ export function validateSeatAddition(seats: number): number {
   return seats;
 }
 
+function validateOptionalImageUrl(raw: string | undefined, fallback?: string): string | undefined {
+  if (raw === undefined) {
+    return fallback;
+  }
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return fallback;
+  }
+  if (trimmed.length > FIELD_LIMITS.imageUrlMax) {
+    throw new ValidationError('Image path exceeds maximum length.');
+  }
+  if (
+    !trimmed.startsWith('/') &&
+    !trimmed.startsWith('https://') &&
+    !trimmed.startsWith('http://')
+  ) {
+    throw new ValidationError('Image URL must start with https://, http://, or /.');
+  }
+  return trimmed;
+}
+
 export function validateCreateEventInput(input: CreateEventInput): CreateEventInput {
   const eventCode = normalizeEventCode(input.eventCode);
   const name = input.name.trim();
@@ -99,8 +120,11 @@ export function validateCreateEventInput(input: CreateEventInput): CreateEventIn
   if (!(input.dateTime instanceof Date) || Number.isNaN(input.dateTime.getTime())) {
     throw new ValidationError('Event date and time must be valid.');
   }
-  if (!Number.isSafeInteger(input.ticketPricePaise) || input.ticketPricePaise < 0) {
-    throw new ValidationError('Ticket price in paise must be a non-negative integer.');
+  if (input.dateTime.getTime() <= Date.now()) {
+    throw new ValidationError('Event date and time must be in the future.');
+  }
+  if (!Number.isSafeInteger(input.ticketPricePaise) || input.ticketPricePaise <= 0) {
+    throw new ValidationError('Ticket price must be greater than ₹0.00.');
   }
   if (
     !Number.isInteger(input.totalSeats) ||
@@ -110,10 +134,10 @@ export function validateCreateEventInput(input: CreateEventInput): CreateEventIn
     throw new ValidationError('Total seats must be a whole number of at least 1.');
   }
 
-  const imageUrl = (input.imageUrl ?? CATEGORY_DEFAULT_IMAGES[input.category]).trim();
-  if (imageUrl.length > FIELD_LIMITS.imageUrlMax) {
-    throw new ValidationError('Image path exceeds maximum length.');
-  }
+  const imageUrl = validateOptionalImageUrl(
+    input.imageUrl,
+    CATEGORY_DEFAULT_IMAGES[input.category],
+  );
 
   return {
     eventCode,
@@ -165,20 +189,22 @@ export function validateUpdateEventInput(input: UpdateEventInput): UpdateEventIn
     if (!(input.dateTime instanceof Date) || Number.isNaN(input.dateTime.getTime())) {
       throw new ValidationError('Event date and time must be valid.');
     }
+    if (input.dateTime.getTime() <= Date.now()) {
+      throw new ValidationError('Event date and time must be in the future.');
+    }
     out.dateTime = input.dateTime;
   }
   if (input.ticketPricePaise !== undefined) {
-    if (!Number.isSafeInteger(input.ticketPricePaise) || input.ticketPricePaise < 0) {
-      throw new ValidationError('Ticket price in paise must be a non-negative integer.');
+    if (!Number.isSafeInteger(input.ticketPricePaise) || input.ticketPricePaise <= 0) {
+      throw new ValidationError('Ticket price must be greater than ₹0.00.');
     }
     out.ticketPricePaise = input.ticketPricePaise;
   }
   if (input.imageUrl !== undefined) {
-    const imageUrl = input.imageUrl.trim();
-    if (imageUrl.length > FIELD_LIMITS.imageUrlMax) {
-      throw new ValidationError('Image path exceeds maximum length.');
+    const validatedUrl = validateOptionalImageUrl(input.imageUrl);
+    if (validatedUrl !== undefined) {
+      out.imageUrl = validatedUrl;
     }
-    out.imageUrl = imageUrl;
   }
 
   return out;
