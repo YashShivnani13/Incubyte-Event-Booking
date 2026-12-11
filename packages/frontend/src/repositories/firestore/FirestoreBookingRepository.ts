@@ -187,7 +187,30 @@ export class FirestoreBookingRepository implements IBookingRepository {
       const snap = await getDocs(q);
       return snap.docs.map((d) => mapBookingDoc(d.id, d.data()));
     } catch (error) {
+      if (isMissingIndexError(error)) {
+        try {
+          const fallbackQuery = query(
+            collection(db, 'bookings'),
+            where('userId', '==', userId),
+          );
+          const snap = await getDocs(fallbackQuery);
+          return snap.docs
+            .map((d) => mapBookingDoc(d.id, d.data()))
+            .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime())
+            .slice(0, pageSize);
+        } catch (fallbackError) {
+          handleFirestoreError(fallbackError, OperationType.LIST, path);
+        }
+      }
       handleFirestoreError(error, OperationType.LIST, path);
     }
   }
+}
+
+function isMissingIndexError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  const code = (error as { code?: string }).code;
+  return code === 'failed-precondition' || error.message.includes('requires an index');
 }

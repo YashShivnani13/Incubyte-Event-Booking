@@ -189,8 +189,101 @@ export class FirestoreEventRepository implements IEventReadRepository, IEventWri
         hasMore,
       };
     } catch (error) {
+      if (isMissingIndexError(error)) {
+        try {
+          return await this.searchEventsSingleIndexFallback(filters, options);
+        } catch (fallbackError) {
+          handleFirestoreError(fallbackError, OperationType.LIST, path);
+        }
+      }
       handleFirestoreError(error, OperationType.LIST, path);
     }
+  }
+
+  private async searchEventsSingleIndexFallback(
+    filters: EventSearchFilters,
+    options: EventPageOptions,
+  ): Promise<PaginatedResult<StagepassEvent>> {
+    const pageSize = Math.max(1, Math.min(options.pageSize, 50));
+    const includePast = filters.includePast ?? options.includePast ?? false;
+    const lowerDateBound = filters.startDate
+      ? filters.startDate
+      : !includePast
+        ? new Date()
+        : null;
+
+    const constraints: QueryConstraint[] = [];
+    if (lowerDateBound) {
+      constraints.push(where('dateTime', '>=', Timestamp.fromDate(lowerDateBound)));
+    }
+    constraints.push(orderBy('dateTime', 'asc'));
+    constraints.push(limit(200));
+
+    const snap = await getDocs(query(collection(db, 'events'), ...constraints));
+    const queryLower = filters.query?.trim().toLowerCase() ?? '';
+    const decoded = decodeCursor(options.cursor);
+
+    const filtered = snap.docs
+      .map((d) => mapEventDoc(d.id, d.data()))
+      .filter((evt) => {
+        if (filters.category && filters.category !== 'all' && evt.category !== filters.category) {
+          return false;
+        }
+        if (filters.endDate && evt.dateTime.getTime() > filters.endDate.getTime()) {
+          return false;
+        }
+        if (
+          filters.minPricePaise !== undefined &&
+          filters.minPricePaise !== null &&
+          evt.ticketPricePaise < filters.minPricePaise
+        ) {
+          return false;
+        }
+        if (
+          filters.maxPricePaise !== undefined &&
+          filters.maxPricePaise !== null &&
+          evt.ticketPricePaise > filters.maxPricePaise
+        ) {
+          return false;
+        }
+        if (
+          queryLower &&
+          !evt.nameLower.includes(queryLower) &&
+          !evt.venueLower.includes(queryLower) &&
+          !evt.eventCode.toLowerCase().includes(queryLower)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const diff = a.dateTime.getTime() - b.dateTime.getTime();
+        return diff !== 0 ? diff : a.id.localeCompare(b.id);
+      });
+
+    const startIndex = decoded
+      ? filtered.findIndex((evt) => {
+          const ms = evt.dateTime.getTime();
+          return ms > decoded.dateTimeMs || (ms === decoded.dateTimeMs && evt.id > decoded.id);
+        })
+      : 0;
+
+    if (startIndex === -1) {
+      return { items: [], nextCursor: null, hasMore: false };
+    }
+
+    const items = filtered.slice(startIndex, startIndex + pageSize);
+    const hasMore = startIndex + pageSize < filtered.length;
+    const last = items[items.length - 1];
+
+    return {
+      items,
+      nextCursor:
+        hasMore && last
+          ? encodeCursor({ dateTimeMs: last.dateTime.getTime(), id: last.id })
+          : null,
+      hasMore,
+    };
   }
 
   async createEvent(input: CreateEventInput): Promise<StagepassEvent> {
@@ -359,4 +452,12 @@ export class FirestoreEventRepository implements IEventReadRepository, IEventWri
       handleFirestoreError(error, OperationType.UPDATE, `events/${eventId}`);
     }
   }
+}
+
+function isMissingIndexError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  const code = (error as { code?: string }).code;
+  return code === 'failed-precondition' || error.message.includes('requires an index');
 }
