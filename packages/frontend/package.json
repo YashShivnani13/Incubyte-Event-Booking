@@ -1,0 +1,10 @@
+{
+  "name": "@stagepass/frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/App.tsx",
+  "scripts": {
+    "test": "vitest run --config ../../vitest.config.ts --project frontend"
+  }
+}

@@ -1,0 +1,345 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 254 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidEventCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 32 && code.matches('^[A-Z0-9\\-_]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Authoritative admin lookup via admins/{uid} (never trusts client claims or hardcoded emails)
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['user', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'grantedAt'])
+        && isValidId(data.uid)
+        && isValidEmail(data.email)
+        && isValidId(data.grantedBy)
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll([
+          'id', 'eventCode', 'name', 'nameLower', 'venue', 'venueLower',
+          'category', 'description', 'dateTime', 'ticketPricePaise',
+          'seatsAvailable', 'totalSeats', 'imageUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'eventCode', 'name', 'nameLower', 'venue', 'venueLower',
+          'category', 'description', 'dateTime', 'ticketPricePaise',
+          'seatsAvailable', 'totalSeats', 'lastBookingId', 'imageUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidEventCode(data.eventCode)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 160
+        && data.nameLower is string && data.nameLower.size() >= 2 && data.nameLower.size() <= 160
+        && data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 160
+        && data.venueLower is string && data.venueLower.size() >= 2 && data.venueLower.size() <= 160
+        && data.category in ['concert', 'conference', 'sports', 'theatre']
+        && data.description is string && data.description.size() <= 1200
+        && data.dateTime is timestamp
+        && data.ticketPricePaise is int && data.ticketPricePaise >= 0 && data.ticketPricePaise <= 100000000
+        && data.seatsAvailable is int && data.seatsAvailable >= 0 && data.seatsAvailable <= 1000000
+        && data.totalSeats is int && data.totalSeats >= 0 && data.totalSeats <= 1000000
+        && data.seatsAvailable <= data.totalSeats
+        && (!('lastBookingId' in data) || data.lastBookingId == null || isValidId(data.lastBookingId))
+        && data.imageUrl is string && data.imageUrl.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEventCodeLock(data) {
+      return data.keys().hasAll(['eventId', 'eventCode', 'updatedAt'])
+        && data.keys().hasOnly(['eventId', 'eventCode', 'updatedAt'])
+        && isValidId(data.eventId)
+        && isValidEventCode(data.eventCode)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userEmail', 'eventId', 'eventCode', 'eventName',
+          'venue', 'eventDateTime', 'tickets', 'unitPricePaise',
+          'totalPricePaise', 'status', 'bookedAt', 'cancelledAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userEmail', 'eventId', 'eventCode', 'eventName',
+          'venue', 'eventDateTime', 'tickets', 'unitPricePaise',
+          'totalPricePaise', 'status', 'bookedAt', 'cancelledAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isValidEmail(data.userEmail)
+        && isValidId(data.eventId)
+        && isValidEventCode(data.eventCode)
+        && data.eventName is string && data.eventName.size() >= 2 && data.eventName.size() <= 160
+        && data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 160
+        && data.eventDateTime is timestamp
+        && data.tickets is int && data.tickets >= 1 && data.tickets <= 100000
+        && data.unitPricePaise is int && data.unitPricePaise >= 0 && data.unitPricePaise <= 100000000
+        && data.totalPricePaise is int && data.totalPricePaise >= 0
+        && data.totalPricePaise == data.unitPricePaise * data.tickets
+        && data.status in ['confirmed', 'cancelled']
+        && data.bookedAt is timestamp
+        && (data.cancelledAt == null || data.cancelledAt is timestamp);
+    }
+
+    // -------------------------------------------------------------------------
+    // Users Collection (PII isolated to owner or admin; role immutable by user)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && isOwner(userId)
+        && incoming().uid == userId
+        && incoming().role == 'user'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Admins Collection (Locked from public self-registration)
+    // -------------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidAdminDoc(incoming())
+        && incoming().uid == userId
+        && incoming().grantedAt == request.time
+        && isAdmin()
+        && incoming().grantedBy == request.auth.uid;
+
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // EventCode Uniqueness Locks (Admin-only atomic mutations)
+    // -------------------------------------------------------------------------
+    match /eventCodes/{codeKey} {
+      allow get: if isValidEventCode(codeKey);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidEventCode(codeKey)
+        && isValidEventCodeLock(incoming())
+        && incoming().eventCode == codeKey
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/events/$(incoming().eventId))
+        && getAfter(/databases/$(database)/documents/events/$(incoming().eventId)).data.eventCode == codeKey;
+
+      allow update: if false;
+
+      allow delete: if isValidEventCode(codeKey)
+        && isAdmin()
+        && (
+          !existsAfter(/databases/$(database)/documents/events/$(existing().eventId))
+          || getAfter(/databases/$(database)/documents/events/$(existing().eventId)).data.eventCode != codeKey
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Events Collection (Publicly readable; Admin CRUD + Atomic User Booking/Cancel)
+    // -------------------------------------------------------------------------
+    match /events/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if true;
+
+      allow create: if isSignedIn()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().id == eventId
+        && incoming().seatsAvailable == incoming().totalSeats
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/eventCodes/$(incoming().eventCode))
+        && getAfter(/databases/$(database)/documents/eventCodes/$(incoming().eventCode)).data.eventId == eventId;
+
+      allow update: if isSignedIn()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin event metadata update or seat addition
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'eventCode', 'name', 'nameLower', 'venue', 'venueLower',
+              'category', 'description', 'dateTime', 'ticketPricePaise',
+              'seatsAvailable', 'totalSeats', 'imageUrl', 'updatedAt'
+            ])
+            && (
+              incoming().eventCode == existing().eventCode
+              || (
+                !existsAfter(/databases/$(database)/documents/eventCodes/$(existing().eventCode))
+                && existsAfter(/databases/$(database)/documents/eventCodes/$(incoming().eventCode))
+                && getAfter(/databases/$(database)/documents/eventCodes/$(incoming().eventCode)).data.eventId == eventId
+              )
+            )
+          )
+          ||
+          // Tier 2a: User booking decrements seatsAvailable with matching new booking
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['seatsAvailable', 'lastBookingId', 'updatedAt'])
+            && existing().dateTime > request.time
+            && incoming().seatsAvailable >= 0
+            && incoming().seatsAvailable < existing().seatsAvailable
+            && incoming().lastBookingId is string
+            && isValidId(incoming().lastBookingId)
+            && !exists(/databases/$(database)/documents/bookings/$(incoming().lastBookingId))
+            && getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.userId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.eventId == eventId
+            && getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.status == 'confirmed'
+            && getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.tickets == existing().seatsAvailable - incoming().seatsAvailable
+          )
+          ||
+          // Tier 2b: User cancellation restores seatsAvailable with matching cancelled booking
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['seatsAvailable', 'lastBookingId', 'updatedAt'])
+            && existing().dateTime > request.time
+            && incoming().seatsAvailable > existing().seatsAvailable
+            && incoming().seatsAvailable <= existing().totalSeats
+            && incoming().lastBookingId is string
+            && isValidId(incoming().lastBookingId)
+            && exists(/databases/$(database)/documents/bookings/$(incoming().lastBookingId))
+            && get(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.userId == request.auth.uid
+            && get(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.eventId == eventId
+            && get(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.status == 'confirmed'
+            && getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.status == 'cancelled'
+            && get(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.tickets == incoming().seatsAvailable - existing().seatsAvailable
+          )
+        );
+
+      allow delete: if isValidId(eventId)
+        && isAdmin()
+        && !existsAfter(/databases/$(database)/documents/eventCodes/$(existing().eventCode));
+    }
+
+    // -------------------------------------------------------------------------
+    // Bookings Collection (Owner-isolated; atomic seat sync; single cancel lock)
+    // -------------------------------------------------------------------------
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId)
+        && isSignedIn()
+        && (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().id == bookingId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'confirmed'
+        && incoming().cancelledAt == null
+        && incoming().bookedAt == request.time
+        && exists(/databases/$(database)/documents/events/$(incoming().eventId))
+        && get(/databases/$(database)/documents/events/$(incoming().eventId)).data.dateTime > request.time
+        && incoming().eventCode == get(/databases/$(database)/documents/events/$(incoming().eventId)).data.eventCode
+        && incoming().eventName == get(/databases/$(database)/documents/events/$(incoming().eventId)).data.name
+        && incoming().venue == get(/databases/$(database)/documents/events/$(incoming().eventId)).data.venue
+        && incoming().eventDateTime == get(/databases/$(database)/documents/events/$(incoming().eventId)).data.dateTime
+        && incoming().unitPricePaise == get(/databases/$(database)/documents/events/$(incoming().eventId)).data.ticketPricePaise
+        && incoming().totalPricePaise == get(/databases/$(database)/documents/events/$(incoming().eventId)).data.ticketPricePaise * incoming().tickets
+        && getAfter(/databases/$(database)/documents/events/$(incoming().eventId)).data.seatsAvailable == get(/databases/$(database)/documents/events/$(incoming().eventId)).data.seatsAvailable - incoming().tickets
+        && getAfter(/databases/$(database)/documents/events/$(incoming().eventId)).data.lastBookingId == bookingId;
+
+      allow update: if isSignedIn()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && existing().userId == request.auth.uid
+        && existing().status == 'confirmed'
+        && incoming().status == 'cancelled'
+        && incoming().cancelledAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelledAt'])
+        && exists(/databases/$(database)/documents/events/$(existing().eventId))
+        && get(/databases/$(database)/documents/events/$(existing().eventId)).data.dateTime > request.time
+        && getAfter(/databases/$(database)/documents/events/$(existing().eventId)).data.seatsAvailable == get(/databases/$(database)/documents/events/$(existing().eventId)).data.seatsAvailable + existing().tickets
+        && getAfter(/databases/$(database)/documents/events/$(existing().eventId)).data.lastBookingId == bookingId;
+
+      allow delete: if false;
+    }
+  }
+}

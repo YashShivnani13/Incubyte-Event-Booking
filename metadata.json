@@ -1,0 +1,6 @@
+{
+  "name": "Stagepass",
+  "description": "Event ticket booking platform with live seat availability, search and filtering, personal booking management, and admin event controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

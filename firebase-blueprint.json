@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered attendee or administrator profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Authoritative administrator registry document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "grantedAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Ticketed live event with Firestore Timestamp schedule, integer paise INR pricing, and atomic seat inventory.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-_]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "nameLower": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "venueLower": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["concert", "conference", "sports", "theatre"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "dateTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ticketPricePaise": {
+          "type": "integer"
+        },
+        "seatsAvailable": {
+          "type": "integer"
+        },
+        "totalSeats": {
+          "type": "integer"
+        },
+        "lastBookingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "eventCode",
+        "name",
+        "nameLower",
+        "venue",
+        "venueLower",
+        "category",
+        "description",
+        "dateTime",
+        "ticketPricePaise",
+        "seatsAvailable",
+        "totalSeats",
+        "imageUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EventCodeLock": {
+      "title": "EventCodeLock",
+      "description": "Uniqueness lock mapping normalized eventCode to owning eventId.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-_]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["eventId", "eventCode", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Confirmed or cancelled user ticket reservation with server-validated INR paise pricing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-_]+$"
+        },
+        "eventName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "eventDateTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "tickets": {
+          "type": "integer"
+        },
+        "unitPricePaise": {
+          "type": "integer"
+        },
+        "totalPricePaise": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled"]
+        },
+        "bookedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cancelledAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userEmail",
+        "eventId",
+        "eventCode",
+        "eventName",
+        "venue",
+        "eventDateTime",
+        "tickets",
+        "unitPricePaise",
+        "totalPricePaise",
+        "status",
+        "bookedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile records isolated to owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authoritative admin registry locked from non-admin client writes."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Publicly browsable event catalog with admin CRUD and transactional seat updates."
+    },
+    "/eventCodes/{codeKey}": {
+      "schema": { "$ref": "#/entities/EventCodeLock" },
+      "description": "Transactional uniqueness index enforcing unique eventCode values."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "User ticket bookings isolated by userId with atomic seat sync."
+    }
+  }
+}
