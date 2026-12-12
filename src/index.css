@@ -1,1 +1,134 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F8FAFC;
+    color: #0F172A;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes stagepassPortalEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.stagepass-portal {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  min-height: 570px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 20px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  box-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.14);
+}
+
+.stagepass-pane {
+  position: relative;
+  z-index: 2;
+  grid-row: 1;
+  padding: 40px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #FFFFFF;
+  animation: stagepassPortalEnter 320ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.stagepass-pane--in {
+  grid-column: 1;
+}
+
+.stagepass-pane--up {
+  grid-column: 2;
+}
+
+.stagepass-curtain {
+  position: absolute;
+  inset: -4px auto -4px 0;
+  width: 200%;
+  z-index: 6;
+  pointer-events: none;
+  transform-origin: 0 0;
+  background: linear-gradient(150deg, #312E81 0%, #1E1B4B 48%, #0F172A 100%);
+  transform: translate3d(24.5%, 0, 0) skewX(9deg);
+  transition: transform 580ms cubic-bezier(0.65, 0, 0.35, 1);
+  overflow: hidden;
+}
+
+.stagepass-portal[data-curtain="signup"] .stagepass-curtain {
+  transform: translate3d(-81%, 0, 0) skewX(9deg);
+}
+
+.stagepass-cp {
+  position: absolute;
+  inset: 0 auto 0 auto;
+  width: 44%;
+  z-index: 10;
+  color: #FFFFFF;
+  padding: 44px 52px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  animation: stagepassPortalEnter 320ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
+}
+
+.stagepass-cp--in {
+  right: 0;
+}
+
+.stagepass-cp--up {
+  left: 0;
+}
+
+@media (max-width: 767px) {
+  .stagepass-portal {
+    min-height: 0;
+    grid-template-columns: 1fr;
+    border-radius: 16px;
+  }
+
+  .stagepass-pane {
+    grid-column: 1;
+    padding: 28px 22px;
+    animation-delay: 0ms;
+  }
+
+  .stagepass-curtain,
+  .stagepass-cp {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

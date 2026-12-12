@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered Stagepass account (attendee or administrator).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "passwordHash": { "type": "string", "minLength": 10, "maxLength": 512 },
+        "createdAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAtIso": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["uid", "email", "displayName", "role", "passwordHash", "createdAtIso", "updatedAtIso"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Ticketed event with capacity, INR integer paise price, and schedule.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventCode": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["concert", "conference", "sports", "theatre"] },
+        "description": { "type": "string", "minLength": 4, "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 512 },
+        "dateTimeIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "ticketPricePaise": { "type": "integer" },
+        "totalSeats": { "type": "integer" },
+        "seatsAvailable": { "type": "integer" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAtIso": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": [
+        "id",
+        "eventCode",
+        "title",
+        "venue",
+        "category",
+        "description",
+        "dateTimeIso",
+        "ticketPricePaise",
+        "totalSeats",
+        "seatsAvailable",
+        "createdBy",
+        "createdAtIso",
+        "updatedAtIso"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Personal multi-ticket reservation linked to an attendee and an event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "eventTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "eventVenue": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "eventCategory": { "type": "string", "enum": ["concert", "conference", "sports", "theatre"] },
+        "eventDateTimeIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "tickets": { "type": "integer" },
+        "unitPricePaise": { "type": "integer" },
+        "totalPricePaise": { "type": "integer" },
+        "status": { "type": "string", "enum": ["confirmed", "cancelled"] },
+        "createdAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "cancelledAtIso": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userEmail",
+        "userName",
+        "eventId",
+        "eventCode",
+        "eventTitle",
+        "eventVenue",
+        "eventCategory",
+        "eventDateTimeIso",
+        "tickets",
+        "unitPricePaise",
+        "totalPricePaise",
+        "status",
+        "createdAtIso"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Server-managed user credentials and role records (never exposed directly to clients)."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Event catalog documents with atomic seat counts."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "User ticket booking records with confirmed/cancelled states."
+    }
+  }
+}

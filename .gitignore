@@ -5,6 +5,7 @@ coverage/
 .vite/
 .DS_Store
 *.log
+.local-db/
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
@@ -21,6 +22,5 @@ firebase-applet-config.json
 *.db
 *.db-wal
 *.db-shm
-*.bundle
 playwright-report/
 test-results/

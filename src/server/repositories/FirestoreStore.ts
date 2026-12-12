@@ -1,0 +1,411 @@
+import crypto from 'node:crypto';
+import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  getFirestore,
+  limit,
+  orderBy,
+  query,
+  runTransaction,
+  setDoc,
+  where,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../shared/errors.ts';
+import type {
+  BookingRecord,
+  CreateEventInput,
+  EventRecord,
+  PublicUser,
+  StoredUserRecord,
+  TicketTier,
+  UpdateEventInput,
+  UserRole,
+} from '../../shared/types.ts';
+import {
+  buildEntryQrPayload,
+  calculateTicketBill,
+  validateTicketTier,
+} from '../../shared/validators.ts';
+import type { ServerConfig } from '../config/env.ts';
+import type { IAppStore } from './interfaces.ts';
+
+function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      cleaned[key] = value;
+    }
+  }
+  return cleaned as T;
+}
+
+export class FirestoreStore implements IAppStore {
+  private readonly db: Firestore;
+
+  constructor(db: Firestore) {
+    this.db = db;
+  }
+
+  static fromServerConfig(config: ServerConfig): FirestoreStore {
+    if (!config.firebaseConfig) {
+      throw new Error('Firebase Firestore configuration is not set in server environment.');
+    }
+
+    const app: FirebaseApp = getApps()[0] ?? initializeApp(config.firebaseConfig);
+    return new FirestoreStore(getFirestore(app));
+  }
+
+  async getUserById(uid: string): Promise<StoredUserRecord | null> {
+    const snap = await getDoc(doc(this.db, 'users', uid));
+    return snap.exists() ? (snap.data() as StoredUserRecord) : null;
+  }
+
+  async getUserByEmail(email: string): Promise<StoredUserRecord | null> {
+    const clean = email.trim().toLowerCase();
+    const snap = await getDocs(
+      query(collection(this.db, 'users'), where('email', '==', clean), limit(1)),
+    );
+    if (snap.empty) {
+      return null;
+    }
+    return snap.docs[0]!.data() as StoredUserRecord;
+  }
+
+  async createUser(params: {
+    email: string;
+    displayName: string;
+    role: UserRole;
+    passwordHash: string;
+  }): Promise<StoredUserRecord> {
+    const cleanEmail = params.email.trim().toLowerCase();
+    const existing = await this.getUserByEmail(cleanEmail);
+    if (existing) {
+      throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+    }
+
+    const now = new Date().toISOString();
+    const record: StoredUserRecord = {
+      uid: `usr_${crypto.randomUUID()}`,
+      email: cleanEmail,
+      displayName: params.displayName.trim(),
+      role: params.role,
+      passwordHash: params.passwordHash,
+      createdAtIso: now,
+      updatedAtIso: now,
+    };
+
+    await setDoc(doc(this.db, 'users', record.uid), record);
+    return record;
+  }
+
+  async updateUserProfile(
+    uid: string,
+    params: { displayName: string },
+  ): Promise<StoredUserRecord> {
+    const existing = await this.getUserById(uid);
+    if (!existing) {
+      throw new NotFoundError('User account not found.', 'UNAUTHORIZED');
+    }
+    const updated: StoredUserRecord = {
+      ...existing,
+      displayName: params.displayName.trim(),
+      updatedAtIso: new Date().toISOString(),
+    };
+    await setDoc(doc(this.db, 'users', uid), updated);
+    return updated;
+  }
+
+  async countUsers(): Promise<number> {
+    const snap = await getDocs(query(collection(this.db, 'users'), limit(1)));
+    return snap.size;
+  }
+
+  async listEvents(): Promise<EventRecord[]> {
+    const snap = await getDocs(
+      query(collection(this.db, 'events'), orderBy('dateTimeIso', 'asc'), limit(200)),
+    );
+    return snap.docs.map((item) => item.data() as EventRecord);
+  }
+
+  async getEventById(eventId: string): Promise<EventRecord | null> {
+    const snap = await getDoc(doc(this.db, 'events', eventId));
+    return snap.exists() ? (snap.data() as EventRecord) : null;
+  }
+
+  async createEvent(createdBy: string, input: Required<CreateEventInput>): Promise<EventRecord> {
+    const id = `evt_${crypto.randomUUID()}`;
+    const eventRef = doc(this.db, 'events', id);
+    const codeRef = doc(this.db, 'eventCodes', input.eventCode);
+
+    return runTransaction(this.db, async (tx) => {
+      const codeSnap = await tx.get(codeRef);
+      if (codeSnap.exists()) {
+        throw new ConflictError('An event with this code already exists.', 'EVENT_CODE_EXISTS');
+      }
+
+      const now = new Date().toISOString();
+      const record: EventRecord = {
+        id,
+        eventCode: input.eventCode,
+        title: input.title,
+        venue: input.venue,
+        category: input.category,
+        description: input.description,
+        imageUrl: input.imageUrl,
+        dateTimeIso: input.dateTimeIso,
+        ticketPricePaise: input.ticketPricePaise,
+        totalSeats: input.totalSeats,
+        seatsAvailable: input.totalSeats,
+        createdBy,
+        createdAtIso: now,
+        updatedAtIso: now,
+      };
+
+      tx.set(codeRef, { eventId: id, createdAtIso: now });
+      tx.set(eventRef, record);
+      return record;
+    });
+  }
+
+  async updateEvent(eventId: string, patch: UpdateEventInput): Promise<EventRecord> {
+    const eventRef = doc(this.db, 'events', eventId);
+    const cleanPatch = stripUndefined(patch as Record<string, unknown>) as UpdateEventInput;
+
+    return runTransaction(this.db, async (tx) => {
+      const snap = await tx.get(eventRef);
+      if (!snap.exists()) {
+        throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+      }
+      const existing = snap.data() as EventRecord;
+
+      if (cleanPatch.eventCode && cleanPatch.eventCode !== existing.eventCode) {
+        const nextCodeRef = doc(this.db, 'eventCodes', cleanPatch.eventCode);
+        const nextCodeSnap = await tx.get(nextCodeRef);
+        if (nextCodeSnap.exists()) {
+          throw new ConflictError('An event with this code already exists.', 'EVENT_CODE_EXISTS');
+        }
+        tx.delete(doc(this.db, 'eventCodes', existing.eventCode));
+        tx.set(nextCodeRef, { eventId, createdAtIso: new Date().toISOString() });
+      }
+
+      const updated: EventRecord = {
+        ...existing,
+        ...cleanPatch,
+        updatedAtIso: new Date().toISOString(),
+      };
+      tx.set(eventRef, updated);
+      return updated;
+    });
+  }
+
+  async adjustSeats(eventId: string, delta: number): Promise<EventRecord> {
+    if (!Number.isInteger(delta) || delta === 0) {
+      throw new ValidationError('Seat adjustment must be a non-zero integer.', 'SEAT_DELTA_INVALID');
+    }
+
+    const eventRef = doc(this.db, 'events', eventId);
+    return runTransaction(this.db, async (tx) => {
+      const snap = await tx.get(eventRef);
+      if (!snap.exists()) {
+        throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+      }
+      const existing = snap.data() as EventRecord;
+      const nextAvailable = existing.seatsAvailable + delta;
+      const nextTotal = existing.totalSeats + delta;
+
+      if (nextAvailable < 0 || nextTotal < 1) {
+        throw new ValidationError(
+          'Cannot decrease seats below currently booked tickets.',
+          'INSUFFICIENT_SEATS_TO_REDUCE',
+        );
+      }
+
+      const updated: EventRecord = {
+        ...existing,
+        totalSeats: nextTotal,
+        seatsAvailable: nextAvailable,
+        updatedAtIso: new Date().toISOString(),
+      };
+      tx.set(eventRef, updated);
+      return updated;
+    });
+  }
+
+  async deleteEvent(eventId: string): Promise<void> {
+    const eventRef = doc(this.db, 'events', eventId);
+    const snap = await getDoc(eventRef);
+    if (!snap.exists()) {
+      throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+    }
+    const existing = snap.data() as EventRecord;
+
+    const eventBookings = await getDocs(
+      query(collection(this.db, 'bookings'), where('eventId', '==', eventId), limit(200)),
+    );
+    const hasConfirmed = eventBookings.docs.some(
+      (item) => (item.data() as BookingRecord).status === 'confirmed',
+    );
+
+    if (hasConfirmed) {
+      throw new ConflictError(
+        'Cannot delete an event with confirmed bookings.',
+        'HAS_CONFIRMED_BOOKINGS',
+      );
+    }
+
+    const batch = writeBatch(this.db);
+    batch.delete(eventRef);
+    batch.delete(doc(this.db, 'eventCodes', existing.eventCode));
+    await batch.commit();
+  }
+
+  async listBookingsByUser(userId: string): Promise<BookingRecord[]> {
+    const snap = await getDocs(
+      query(collection(this.db, 'bookings'), where('userId', '==', userId), limit(100)),
+    );
+    return snap.docs
+      .map((item) => item.data() as BookingRecord)
+      .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso));
+  }
+
+  async listAllBookings(): Promise<BookingRecord[]> {
+    const snap = await getDocs(
+      query(collection(this.db, 'bookings'), orderBy('createdAtIso', 'desc'), limit(200)),
+    );
+    return snap.docs.map((item) => item.data() as BookingRecord);
+  }
+
+  async createBookingAtomic(
+    user: PublicUser,
+    eventId: string,
+    tickets: number,
+    tierRaw?: TicketTier,
+  ): Promise<BookingRecord> {
+    if (!Number.isInteger(tickets) || tickets < 1) {
+      throw new ValidationError(
+        'Ticket count must be a whole number of at least 1.',
+        'TICKET_COUNT_INVALID',
+      );
+    }
+
+    const tier = validateTicketTier(tierRaw);
+    const eventRef = doc(this.db, 'events', eventId);
+    const bookingId = `bkg_${crypto.randomUUID()}`;
+    const bookingRef = doc(this.db, 'bookings', bookingId);
+
+    return runTransaction(this.db, async (tx) => {
+      const eventSnap = await tx.get(eventRef);
+      if (!eventSnap.exists()) {
+        throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+      }
+      const evt = eventSnap.data() as EventRecord;
+
+      if (new Date(evt.dateTimeIso).getTime() <= Date.now()) {
+        throw new ValidationError('Cannot book tickets for a past event.', 'PAST_EVENT');
+      }
+      if (tickets > evt.seatsAvailable) {
+        throw new ValidationError('Requested tickets exceed available seats.', 'INSUFFICIENT_SEATS');
+      }
+
+      const bill = calculateTicketBill(evt.ticketPricePaise, tier, tickets);
+      const now = new Date().toISOString();
+      const updatedEvent: EventRecord = {
+        ...evt,
+        seatsAvailable: evt.seatsAvailable - tickets,
+        updatedAtIso: now,
+      };
+      const booking: BookingRecord = {
+        id: bookingId,
+        userId: user.uid,
+        userEmail: user.email,
+        userName: user.displayName,
+        eventId: evt.id,
+        eventCode: evt.eventCode,
+        eventTitle: evt.title,
+        eventVenue: evt.venue,
+        eventCategory: evt.category,
+        eventDateTimeIso: evt.dateTimeIso,
+        tickets,
+        tier: bill.tier,
+        unitPricePaise: bill.unitPricePaise,
+        subtotalPaise: bill.subtotalPaise,
+        convenienceFeePaise: bill.convenienceFeePaise,
+        totalPricePaise: bill.totalPricePaise,
+        entryQrPayload: buildEntryQrPayload({
+          id: bookingId,
+          eventCode: evt.eventCode,
+          tickets,
+          userEmail: user.email,
+          tier: bill.tier,
+        }),
+        status: 'confirmed',
+        createdAtIso: now,
+        cancelledAtIso: null,
+      };
+
+      tx.set(eventRef, updatedEvent);
+      tx.set(bookingRef, booking);
+      return booking;
+    });
+  }
+
+  async cancelBookingAtomic(userId: string, bookingId: string): Promise<BookingRecord> {
+    const bookingRef = doc(this.db, 'bookings', bookingId);
+
+    return runTransaction(this.db, async (tx) => {
+      const bookingSnap = await tx.get(bookingRef);
+      if (!bookingSnap.exists()) {
+        throw new NotFoundError('Booking not found.', 'BOOKING_NOT_FOUND');
+      }
+      const booking = bookingSnap.data() as BookingRecord;
+
+      if (booking.userId !== userId) {
+        throw new ForbiddenError('You can only cancel your own bookings.', 'FORBIDDEN');
+      }
+      if (booking.status === 'cancelled') {
+        throw new ConflictError('This booking has already been cancelled.', 'ALREADY_CANCELLED');
+      }
+
+      const eventRef = doc(this.db, 'events', booking.eventId);
+      const eventSnap = await tx.get(eventRef);
+      const evt = eventSnap.exists() ? (eventSnap.data() as EventRecord) : null;
+
+      const eventTimeMs = evt
+        ? new Date(evt.dateTimeIso).getTime()
+        : new Date(booking.eventDateTimeIso).getTime();
+      if (eventTimeMs <= Date.now()) {
+        throw new ValidationError(
+          'Cannot cancel booking after the event has started.',
+          'EVENT_ALREADY_STARTED',
+        );
+      }
+
+      const now = new Date().toISOString();
+      if (evt) {
+        tx.set(eventRef, {
+          ...evt,
+          seatsAvailable: evt.seatsAvailable + booking.tickets,
+          updatedAtIso: now,
+        });
+      }
+
+      const updatedBooking: BookingRecord = {
+        ...booking,
+        status: 'cancelled',
+        cancelledAtIso: now,
+      };
+      tx.set(bookingRef, updatedBooking);
+      return updatedBooking;
+    });
+  }
+}

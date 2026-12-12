@@ -1,0 +1,66 @@
+import express, { type Express } from 'express';
+import type { IAppStore } from './repositories/interfaces.ts';
+import type { StorageBackendLabel } from './repositories/createStore.ts';
+import { AuthService } from './services/AuthService.ts';
+import { EventService } from './services/EventService.ts';
+import { BookingService } from './services/BookingService.ts';
+import {
+  asyncHandler,
+  createAuthMiddlewares,
+  type AuthenticatedRequest,
+} from './middleware/authMiddleware.ts';
+import { errorHandler } from './middleware/errorHandler.ts';
+import { createAuthRouter } from './routes/authRoutes.ts';
+import { createEventRouter } from './routes/eventRoutes.ts';
+import { createBookingRouter } from './routes/bookingRoutes.ts';
+
+export interface CreateApiAppOptions {
+  store: IAppStore;
+  sessionSecret: string;
+  storageBackendLabel: StorageBackendLabel;
+  registerFrontendRoutes?: (app: Express) => void;
+}
+
+export function createApiApp(options: CreateApiAppOptions): Express {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '1mb' }));
+
+  const authService = new AuthService(options.store, options.sessionSecret);
+  const eventService = new EventService(options.store, options.store);
+  const bookingService = new BookingService(options.store, options.store, options.store);
+
+  const { attachAuth, requireAuth, requireAdmin } = createAuthMiddlewares(
+    options.sessionSecret,
+    authService,
+  );
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({
+      ok: true,
+      storage: options.storageBackendLabel,
+    });
+  });
+
+  app.use('/api', attachAuth);
+
+  app.use('/api/auth', createAuthRouter(authService, requireAuth));
+  app.use('/api/events', createEventRouter(eventService, requireAdmin));
+  app.use('/api/bookings', createBookingRouter(bookingService, requireAuth));
+
+  app.get(
+    '/api/admin/overview',
+    requireAdmin,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const overview = await bookingService.getAdminOverview(req.authUser!.uid);
+      res.status(200).json(overview);
+    }),
+  );
+
+  if (options.registerFrontendRoutes) {
+    options.registerFrontendRoutes(app);
+  }
+
+  app.use(errorHandler);
+  return app;
+}

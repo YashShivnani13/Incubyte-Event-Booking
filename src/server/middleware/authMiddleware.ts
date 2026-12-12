@@ -1,0 +1,99 @@
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { ForbiddenError, UnauthorizedError } from '../../shared/errors.ts';
+import type { AuthService } from '../services/AuthService.ts';
+import { verifySessionToken } from '../services/sessionToken.ts';
+
+export const SESSION_COOKIE_NAME = 'stagepass_session';
+
+export interface AuthenticatedRequest extends Request {
+  authUser?: {
+    uid: string;
+    role: 'user' | 'admin';
+  };
+}
+
+export function extractTokenFromRequest(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice('Bearer '.length).trim();
+    if (token) {
+      return token;
+    }
+  }
+
+  const cookieHeader = req.headers.cookie;
+  if (typeof cookieHeader === 'string' && cookieHeader.length > 0) {
+    const pairs = cookieHeader.split(';');
+    for (const pair of pairs) {
+      const idx = pair.indexOf('=');
+      if (idx === -1) continue;
+      const name = pair.slice(0, idx).trim();
+      if (name === SESSION_COOKIE_NAME) {
+        const value = decodeURIComponent(pair.slice(idx + 1).trim());
+        if (value) {
+          return value;
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+export function asyncHandler(
+  fn: (req: AuthenticatedRequest, res: Response, next: NextFunction) => Promise<void>,
+): RequestHandler {
+  return (req, res, next) => {
+    void fn(req as AuthenticatedRequest, res, next).catch(next);
+  };
+}
+
+export function createAuthMiddlewares(sessionSecret: string, authService: AuthService) {
+  const attachAuth: RequestHandler = async (req, _res, next) => {
+    try {
+      const token = extractTokenFromRequest(req);
+      if (!token) {
+        next();
+        return;
+      }
+      const payload = verifySessionToken(token, sessionSecret);
+      if (!payload) {
+        next();
+        return;
+      }
+      const liveUser = await authService.getPublicUser(payload.uid);
+      if (liveUser) {
+        (req as AuthenticatedRequest).authUser = {
+          uid: liveUser.uid,
+          role: liveUser.role,
+        };
+      }
+      next();
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  const requireAuth: RequestHandler = (req, _res, next) => {
+    if (!(req as AuthenticatedRequest).authUser) {
+      next(new UnauthorizedError('Authentication required.', 'UNAUTHORIZED'));
+      return;
+    }
+    next();
+  };
+
+  const requireAdmin: RequestHandler = (req, _res, next) => {
+    const authUser = (req as AuthenticatedRequest).authUser;
+    if (!authUser) {
+      next(new UnauthorizedError('Authentication required.', 'UNAUTHORIZED'));
+      return;
+    }
+    if (authUser.role !== 'admin') {
+      next(new ForbiddenError('Administrator access is required.', 'FORBIDDEN'));
+      return;
+    }
+    next();
+  };
+
+  return { attachAuth, requireAuth, requireAdmin };
+}

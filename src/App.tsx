@@ -1,10 +1,141 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { HttpApiClient } from './client/api/httpClient.ts';
+import type { IApiClient } from './client/api/types.ts';
+import { SiteFooter } from './client/components/SiteFooter.tsx';
+import { Toast, type ToastMessage } from './client/components/Toast.tsx';
+import { TopBar } from './client/components/TopBar.tsx';
+import { AuthProvider, useAuth } from './client/context/AuthContext.tsx';
+import { LanguageProvider } from './client/i18n/LanguageContext.tsx';
+import { AdminDashboardPage } from './client/pages/AdminDashboardPage.tsx';
+import { AuthPage } from './client/pages/AuthPage.tsx';
+import { BookingsPage } from './client/pages/BookingsPage.tsx';
+import { EventDetailPage } from './client/pages/EventDetailPage.tsx';
+import { EventsPage } from './client/pages/EventsPage.tsx';
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, authReady } = useAuth();
+  if (!authReady) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="w-10 h-10 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+      </main>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+  return <>{children}</>;
+}
+
+function RequireAdmin({ children }: { children: ReactNode }) {
+  const { user, authReady } = useAuth();
+  if (!authReady) {
+    return null;
+  }
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+  if (user.role !== 'admin') {
+    return <Navigate to="/events" replace />;
+  }
+  return <>{children}</>;
+}
+
+function HomeRedirect() {
+  const { user, authReady } = useAuth();
+  if (!authReady) {
+    return null;
+  }
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+  return <Navigate to={user.role === 'admin' ? '/admin' : '/events'} replace />;
+}
+
+function AppRoutes() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const handleNotify = useCallback((type: 'success' | 'error', text: string) => {
+    setToast({ id: Date.now(), type, text });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const showUserFooter =
+    Boolean(user) &&
+    location.pathname !== '/auth' &&
+    !location.pathname.startsWith('/admin');
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <TopBar onNotify={handleNotify} />
+      <div className="flex-1">
+        <Routes>
+          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/auth" element={<AuthPage />} />
+          <Route
+            path="/events"
+            element={
+              <RequireAuth>
+                <EventsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/events/:eventId"
+            element={
+              <RequireAuth>
+                <EventDetailPage onNotify={handleNotify} />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <RequireAuth>
+                <BookingsPage onNotify={handleNotify} />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <RequireAdmin>
+                <AdminDashboardPage onNotify={handleNotify} />
+              </RequireAdmin>
+            }
+          />
+          <Route path="*" element={<HomeRedirect />} />
+        </Routes>
+      </div>
+      {showUserFooter && <SiteFooter onNotify={handleNotify} />}
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </div>
+  );
+}
+
+export function StagepassRoot({ apiClient }: { apiClient?: IApiClient }) {
+  const client = useMemo(() => apiClient ?? new HttpApiClient(), [apiClient]);
+  return (
+    <LanguageProvider>
+      <AuthProvider api={client}>
+        <AppRoutes />
+      </AuthProvider>
+    </LanguageProvider>
+  );
+}
+
 export default function App() {
   return (
-    <main className="min-h-screen w-full bg-white text-slate-900 flex items-center justify-center p-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-xl font-semibold">Clean Workspace</h1>
-        <p className="text-sm text-slate-500">Ready for your next instructions.</p>
-      </div>
-    </main>
+    <BrowserRouter>
+      <StagepassRoot />
+    </BrowserRouter>
   );
 }

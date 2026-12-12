@@ -1,0 +1,425 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../shared/errors.ts';
+import type {
+  BookingRecord,
+  CreateEventInput,
+  EventRecord,
+  PublicUser,
+  StoredUserRecord,
+  TicketTier,
+  UpdateEventInput,
+  UserRole,
+} from '../../shared/types.ts';
+import {
+  buildEntryQrPayload,
+  calculateTicketBill,
+  validateTicketTier,
+} from '../../shared/validators.ts';
+import { hashPassword } from '../services/passwordHash.ts';
+import type { IAppStore } from './interfaces.ts';
+
+interface PersistedShape {
+  users: StoredUserRecord[];
+  events: EventRecord[];
+  bookings: BookingRecord[];
+}
+
+export class LocalJsonStore implements IAppStore {
+  private readonly users = new Map<string, StoredUserRecord>();
+  private readonly events = new Map<string, EventRecord>();
+  private readonly bookings = new Map<string, BookingRecord>();
+  private readonly filePath: string | null;
+
+  constructor(options?: { filePath?: string | null }) {
+    this.filePath = options?.filePath === undefined ? null : options.filePath;
+    this.hydrate();
+  }
+
+  async getUserById(uid: string): Promise<StoredUserRecord | null> {
+    return this.users.get(uid) ?? null;
+  }
+
+  async getUserByEmail(email: string): Promise<StoredUserRecord | null> {
+    const clean = email.trim().toLowerCase();
+    for (const user of this.users.values()) {
+      if (user.email === clean) {
+        return user;
+      }
+    }
+    return null;
+  }
+
+  async createUser(params: {
+    email: string;
+    displayName: string;
+    role: UserRole;
+    passwordHash: string;
+  }): Promise<StoredUserRecord> {
+    const cleanEmail = params.email.trim().toLowerCase();
+    if (await this.getUserByEmail(cleanEmail)) {
+      throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+    }
+    const now = new Date().toISOString();
+    const record: StoredUserRecord = {
+      uid: `usr_${crypto.randomUUID()}`,
+      email: cleanEmail,
+      displayName: params.displayName.trim(),
+      role: params.role,
+      passwordHash: params.passwordHash,
+      createdAtIso: now,
+      updatedAtIso: now,
+    };
+    this.users.set(record.uid, record);
+    this.persist();
+    return record;
+  }
+
+  async updateUserProfile(
+    uid: string,
+    params: { displayName: string },
+  ): Promise<StoredUserRecord> {
+    const existing = this.users.get(uid);
+    if (!existing) {
+      throw new NotFoundError('User account not found.', 'UNAUTHORIZED');
+    }
+    const updated: StoredUserRecord = {
+      ...existing,
+      displayName: params.displayName.trim(),
+      updatedAtIso: new Date().toISOString(),
+    };
+    this.users.set(uid, updated);
+    this.persist();
+    return updated;
+  }
+
+  async countUsers(): Promise<number> {
+    return this.users.size;
+  }
+
+  async seedAdmin(params: {
+    email: string;
+    displayName: string;
+    passwordPlain: string;
+  }): Promise<StoredUserRecord> {
+    const existing = await this.getUserByEmail(params.email);
+    if (existing) {
+      return existing;
+    }
+    return this.createUser({
+      email: params.email,
+      displayName: params.displayName,
+      role: 'admin',
+      passwordHash: hashPassword(params.passwordPlain),
+    });
+  }
+
+  async seedRawEvent(
+    input: Omit<EventRecord, 'id' | 'createdAtIso' | 'updatedAtIso' | 'imageUrl'> & {
+      imageUrl?: string;
+    },
+  ): Promise<EventRecord> {
+    const now = new Date().toISOString();
+    const evt: EventRecord = {
+      id: `evt_${crypto.randomUUID()}`,
+      eventCode: input.eventCode.trim().toUpperCase(),
+      title: input.title,
+      venue: input.venue,
+      category: input.category,
+      description: input.description,
+      imageUrl: input.imageUrl ?? '',
+      dateTimeIso: input.dateTimeIso,
+      ticketPricePaise: input.ticketPricePaise,
+      totalSeats: input.totalSeats,
+      seatsAvailable: input.seatsAvailable,
+      createdBy: input.createdBy,
+      createdAtIso: now,
+      updatedAtIso: now,
+    };
+    this.events.set(evt.id, evt);
+    this.persist();
+    return evt;
+  }
+
+  async listEvents(): Promise<EventRecord[]> {
+    return Array.from(this.events.values()).sort(
+      (a, b) => new Date(a.dateTimeIso).getTime() - new Date(b.dateTimeIso).getTime(),
+    );
+  }
+
+  async getEventById(eventId: string): Promise<EventRecord | null> {
+    return this.events.get(eventId) ?? null;
+  }
+
+  async createEvent(createdBy: string, input: Required<CreateEventInput>): Promise<EventRecord> {
+    for (const existing of this.events.values()) {
+      if (existing.eventCode === input.eventCode) {
+        throw new ConflictError('An event with this code already exists.', 'EVENT_CODE_EXISTS');
+      }
+    }
+    const now = new Date().toISOString();
+    const record: EventRecord = {
+      id: `evt_${crypto.randomUUID()}`,
+      eventCode: input.eventCode,
+      title: input.title,
+      venue: input.venue,
+      category: input.category,
+      description: input.description,
+      imageUrl: input.imageUrl,
+      dateTimeIso: input.dateTimeIso,
+      ticketPricePaise: input.ticketPricePaise,
+      totalSeats: input.totalSeats,
+      seatsAvailable: input.totalSeats,
+      createdBy,
+      createdAtIso: now,
+      updatedAtIso: now,
+    };
+    this.events.set(record.id, record);
+    this.persist();
+    return record;
+  }
+
+  async updateEvent(eventId: string, patch: UpdateEventInput): Promise<EventRecord> {
+    const existing = this.events.get(eventId);
+    if (!existing) {
+      throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+    }
+    if (patch.eventCode && patch.eventCode !== existing.eventCode) {
+      for (const candidate of this.events.values()) {
+        if (candidate.id !== eventId && candidate.eventCode === patch.eventCode) {
+          throw new ConflictError('An event with this code already exists.', 'EVENT_CODE_EXISTS');
+        }
+      }
+    }
+
+    const updated: EventRecord = {
+      ...existing,
+      ...patch,
+      updatedAtIso: new Date().toISOString(),
+    };
+    this.events.set(eventId, updated);
+    this.persist();
+    return updated;
+  }
+
+  async adjustSeats(eventId: string, delta: number): Promise<EventRecord> {
+    const existing = this.events.get(eventId);
+    if (!existing) {
+      throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+    }
+    if (!Number.isInteger(delta) || delta === 0) {
+      throw new ValidationError('Seat adjustment must be a non-zero integer.', 'SEAT_DELTA_INVALID');
+    }
+
+    const nextAvailable = existing.seatsAvailable + delta;
+    const nextTotal = existing.totalSeats + delta;
+    if (nextAvailable < 0 || nextTotal < 1) {
+      throw new ValidationError(
+        'Cannot decrease seats below currently booked tickets.',
+        'INSUFFICIENT_SEATS_TO_REDUCE',
+      );
+    }
+
+    const updated: EventRecord = {
+      ...existing,
+      totalSeats: nextTotal,
+      seatsAvailable: nextAvailable,
+      updatedAtIso: new Date().toISOString(),
+    };
+    this.events.set(eventId, updated);
+    this.persist();
+    return updated;
+  }
+
+  async deleteEvent(eventId: string): Promise<void> {
+    const existing = this.events.get(eventId);
+    if (!existing) {
+      throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+    }
+    for (const booking of this.bookings.values()) {
+      if (booking.eventId === eventId && booking.status === 'confirmed') {
+        throw new ConflictError(
+          'Cannot delete an event with confirmed bookings.',
+          'HAS_CONFIRMED_BOOKINGS',
+        );
+      }
+    }
+    this.events.delete(eventId);
+    this.persist();
+  }
+
+  async listBookingsByUser(userId: string): Promise<BookingRecord[]> {
+    return Array.from(this.bookings.values())
+      .filter((b) => b.userId === userId)
+      .sort((a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime());
+  }
+
+  async listAllBookings(): Promise<BookingRecord[]> {
+    return Array.from(this.bookings.values()).sort(
+      (a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime(),
+    );
+  }
+
+  async createBookingAtomic(
+    user: PublicUser,
+    eventId: string,
+    tickets: number,
+    tierRaw?: TicketTier,
+  ): Promise<BookingRecord> {
+    const evt = this.events.get(eventId);
+    if (!evt) {
+      throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+    }
+    if (new Date(evt.dateTimeIso).getTime() <= Date.now()) {
+      throw new ValidationError('Cannot book tickets for a past event.', 'PAST_EVENT');
+    }
+    if (!Number.isInteger(tickets) || tickets < 1) {
+      throw new ValidationError(
+        'Ticket count must be a whole number of at least 1.',
+        'TICKET_COUNT_INVALID',
+      );
+    }
+    if (tickets > evt.seatsAvailable) {
+      throw new ValidationError('Requested tickets exceed available seats.', 'INSUFFICIENT_SEATS');
+    }
+
+    const tier = validateTicketTier(tierRaw);
+    const bill = calculateTicketBill(evt.ticketPricePaise, tier, tickets);
+    const now = new Date().toISOString();
+    const updatedEvt: EventRecord = {
+      ...evt,
+      seatsAvailable: evt.seatsAvailable - tickets,
+      updatedAtIso: now,
+    };
+    this.events.set(evt.id, updatedEvt);
+
+    const bookingId = `bkg_${crypto.randomUUID()}`;
+    const booking: BookingRecord = {
+      id: bookingId,
+      userId: user.uid,
+      userEmail: user.email,
+      userName: user.displayName,
+      eventId: evt.id,
+      eventCode: evt.eventCode,
+      eventTitle: evt.title,
+      eventVenue: evt.venue,
+      eventCategory: evt.category,
+      eventDateTimeIso: evt.dateTimeIso,
+      tickets,
+      tier: bill.tier,
+      unitPricePaise: bill.unitPricePaise,
+      subtotalPaise: bill.subtotalPaise,
+      convenienceFeePaise: bill.convenienceFeePaise,
+      totalPricePaise: bill.totalPricePaise,
+      entryQrPayload: buildEntryQrPayload({
+        id: bookingId,
+        eventCode: evt.eventCode,
+        tickets,
+        userEmail: user.email,
+        tier: bill.tier,
+      }),
+      status: 'confirmed',
+      createdAtIso: now,
+      cancelledAtIso: null,
+    };
+    this.bookings.set(booking.id, booking);
+    this.persist();
+    return booking;
+  }
+
+  async cancelBookingAtomic(userId: string, bookingId: string): Promise<BookingRecord> {
+    const booking = this.bookings.get(bookingId);
+    if (!booking) {
+      throw new NotFoundError('Booking not found.', 'BOOKING_NOT_FOUND');
+    }
+    if (booking.userId !== userId) {
+      throw new ForbiddenError('You can only cancel your own bookings.', 'FORBIDDEN');
+    }
+    if (booking.status === 'cancelled') {
+      throw new ConflictError('This booking has already been cancelled.', 'ALREADY_CANCELLED');
+    }
+
+    const evt = this.events.get(booking.eventId);
+    const eventTimeMs = evt
+      ? new Date(evt.dateTimeIso).getTime()
+      : new Date(booking.eventDateTimeIso).getTime();
+    if (eventTimeMs <= Date.now()) {
+      throw new ValidationError(
+        'Cannot cancel booking after the event has started.',
+        'EVENT_ALREADY_STARTED',
+      );
+    }
+
+    const now = new Date().toISOString();
+    if (evt) {
+      this.events.set(evt.id, {
+        ...evt,
+        seatsAvailable: evt.seatsAvailable + booking.tickets,
+        updatedAtIso: now,
+      });
+    }
+
+    const updatedBooking: BookingRecord = {
+      ...booking,
+      status: 'cancelled',
+      cancelledAtIso: now,
+    };
+    this.bookings.set(booking.id, updatedBooking);
+    this.persist();
+    return updatedBooking;
+  }
+
+  private hydrate(): void {
+    if (!this.filePath) {
+      return;
+    }
+    try {
+      if (!fs.existsSync(this.filePath)) {
+        return;
+      }
+      const raw = fs.readFileSync(this.filePath, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<PersistedShape>;
+      for (const user of parsed.users ?? []) {
+        if (user?.uid) {
+          this.users.set(user.uid, user);
+        }
+      }
+      for (const evt of parsed.events ?? []) {
+        if (evt?.id) {
+          this.events.set(evt.id, evt);
+        }
+      }
+      for (const booking of parsed.bookings ?? []) {
+        if (booking?.id) {
+          this.bookings.set(booking.id, booking);
+        }
+      }
+    } catch {
+      // Ignore corrupt local database snapshot and reinitialize cleanly
+    }
+  }
+
+  private persist(): void {
+    if (!this.filePath) {
+      return;
+    }
+    try {
+      const dir = path.dirname(this.filePath);
+      fs.mkdirSync(dir, { recursive: true });
+      const payload: PersistedShape = {
+        users: Array.from(this.users.values()),
+        events: Array.from(this.events.values()),
+        bookings: Array.from(this.bookings.values()),
+      };
+      fs.writeFileSync(this.filePath, JSON.stringify(payload, null, 2), 'utf8');
+    } catch {
+      // Ignore write failures in restricted environments
+    }
+  }
+}
