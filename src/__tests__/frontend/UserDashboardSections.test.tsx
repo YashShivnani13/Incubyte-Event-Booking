@@ -35,10 +35,12 @@ describe('User Dashboard Sections, Blogs & Interactive Footer (Frontend TDD)', (
     expect(
       screen.getByRole('heading', { name: /our platform in numbers/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/demo numbers shown for illustration/i)).toBeInTheDocument();
+    expect(screen.getByText(/sample demo figures shown for illustration/i)).toBeInTheDocument();
     expect(screen.getByText('12,480+')).toBeInTheDocument();
+    expect(screen.getByText(/cities covered/i)).toBeInTheDocument();
 
     expect(screen.getByRole('heading', { name: /blogs & stories/i })).toBeInTheDocument();
+    expect(screen.getByText(/meera deshmukh · 14 nov 2026/i)).toBeInTheDocument();
     const readStoryButtons = screen.getAllByRole('button', { name: /read story/i });
     expect(readStoryButtons.length).toBeGreaterThanOrEqual(3);
 
@@ -46,7 +48,7 @@ describe('User Dashboard Sections, Blogs & Interactive Footer (Frontend TDD)', (
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByRole('heading', {
-        name: /how open-air amphitheatres shape acoustic night performances/i,
+        name: /why standing near the sound desk beats the front barricade/i,
       }),
     ).toBeInTheDocument();
     await user.click(within(dialog).getAllByRole('button', { name: /^close$/i })[0]!);

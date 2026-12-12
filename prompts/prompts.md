@@ -375,3 +375,29 @@ remove these from here and in setting user should not be able to change his emai
 give yash@admin.com admin role
 ```
 
+## Prompt 10 — 2026-12-12T02:55:04-08:00
+```text
+use solid colours don't use pastel colours. and use professional font everywhere.
+```
+
+## Prompt 11 — 2026-12-12T03:02:00-08:00
+```text
+audit this whole website for ai content or ai like ui. don't change anything just check and tell me with proper page and position and why it looks like ai.
+verify and check, you can also use external resources for checking.
+```
+
+## Prompt 12 — 2026-12-12T03:12:00-08:00
+```text
+the audit looks good and helpful and i want you to change all the content and ui features as you flagged in audit. and report me what changes you made. and don't change anything extra just change what you told in audit.
+```
+
+## Prompt 13 — 2026-12-12T03:23:49-08:00
+```text
+in my bookings and events the date and time should be highlighted in solid colour to make it look important. and also the location and there should be option to redirect and open the location in google maps
+```
+
+## Prompt 14 — 2026-12-12T03:27:21-08:00
+```text
+no not highlight like this just change the font colour to a solid colour like red and for location u can decide what looks best
+```
+

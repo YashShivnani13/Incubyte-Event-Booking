@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Circle, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
-import { DEFAULT_CATEGORY_IMAGES } from '../../shared/types.ts';
 import {
   validateDisplayName,
   validateEmail,
@@ -27,8 +26,8 @@ export function AuthPage() {
 
   if (!authReady) {
     return (
-      <main className="min-h-screen w-full bg-slate-50 flex items-center justify-center p-6">
-        <div className="w-full max-w-[1000px] h-[570px] bg-white border border-slate-200 rounded-[20px] animate-pulse" />
+      <main className="min-h-screen w-full bg-[#F1F5F9] flex items-center justify-center p-6">
+        <div className="w-full max-w-[1000px] h-[570px] bg-white border border-slate-300 rounded-[20px] animate-pulse" />
       </main>
     );
   }
@@ -92,10 +91,25 @@ export function AuthPage() {
   const hasLetterAndNumber = /[A-Za-z]/.test(password) && /\d/.test(password);
 
   return (
-    <div className="min-h-screen w-full bg-slate-50 flex flex-col">
+    <div className="min-h-screen w-full bg-[#F1F5F9] flex flex-col">
       <header className="w-full max-w-[1064px] mx-auto px-4 sm:px-8 pt-5 pb-2 flex items-center justify-between gap-4">
-        <span className="font-display text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-          {t.brand}
+        <span className="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+          <svg
+            viewBox="0 0 28 28"
+            className="w-7 h-7 text-blue-700 shrink-0"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="28" height="28" rx="7" fill="currentColor" />
+            <path
+              d="M8.5 10.5h11a1 1 0 0 1 1 1v1.25a1.25 1.25 0 0 0 0 2.5v1.25a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-1.25a1.25 1.25 0 0 0 0-2.5V11.5a1 1 0 0 1 1-1Z"
+              stroke="#FFFFFF"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+            <path d="M12.5 10.5v7" stroke="#FFFFFF" strokeWidth="1.4" strokeDasharray="2 2" />
+          </svg>
+          <span>{t.brand}</span>
         </span>
         <LanguageSwitcher />
       </header>
@@ -116,14 +130,14 @@ export function AuthPage() {
                 <div
                   role="tablist"
                   aria-label={t.auth.heroEyebrow}
-                  className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100"
+                  className="grid md:hidden grid-cols-2 gap-1 p-1 rounded-lg bg-white border border-slate-300"
                 >
                   <button
                     type="button"
                     role="tab"
                     aria-selected={true}
                     onClick={() => switchMode('login')}
-                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition-colors whitespace-nowrap"
+                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-900 text-white transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {t.auth.signInTab}
                   </button>
@@ -132,7 +146,7 @@ export function AuthPage() {
                     role="tab"
                     aria-selected={false}
                     onClick={() => switchMode('register')}
-                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap"
+                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {t.auth.createAccountTab}
                   </button>
@@ -152,13 +166,13 @@ export function AuthPage() {
                   <div>
                     <label
                       htmlFor="auth-email"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      className="block text-xs font-semibold text-slate-800 mb-1.5"
                     >
                       {t.auth.emailLabel}
                     </label>
                     <div className="relative flex items-center">
                       <Mail
-                        className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"
+                        className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -169,7 +183,7 @@ export function AuthPage() {
                         placeholder={t.auth.emailPlaceholder}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition-colors"
+                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700 transition-colors"
                       />
                     </div>
                   </div>
@@ -177,13 +191,13 @@ export function AuthPage() {
                   <div>
                     <label
                       htmlFor="auth-password"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      className="block text-xs font-semibold text-slate-800 mb-1.5"
                     >
                       {t.auth.passwordLabel}
                     </label>
                     <div className="relative flex items-center">
                       <Lock
-                        className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"
+                        className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -194,13 +208,13 @@ export function AuthPage() {
                         placeholder={t.auth.passwordPlaceholder}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-12 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition-colors"
+                        className="w-full min-h-[44px] pl-10 pr-12 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700 transition-colors"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
-                        className="absolute right-1.5 w-10 h-10 flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-lg"
+                        className="absolute right-1.5 w-10 h-10 flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg cursor-pointer"
                       >
                         {showPassword ? (
                           <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -214,7 +228,7 @@ export function AuthPage() {
                   {error && (
                     <p
                       role="alert"
-                      className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"
+                      className="text-xs font-medium text-white bg-red-600 border border-red-700 rounded-xl px-3.5 py-2.5"
                     >
                       {error}
                     </p>
@@ -223,25 +237,22 @@ export function AuthPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-50 rounded-xl transition-all cursor-pointer"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 active:scale-[0.99] disabled:opacity-50 rounded-xl transition-all cursor-pointer"
                   >
                     {submitting ? t.auth.signingIn : t.auth.signInButton}
                   </button>
                 </form>
 
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                  <p className="text-xs text-slate-600">
-                    {t.auth.needAccountPrompt}{' '}
-                    <button
-                      type="button"
-                      onClick={() => switchMode('register')}
-                      className="font-semibold text-indigo-600 hover:text-indigo-700 underline-offset-2 hover:underline cursor-pointer"
-                    >
-                      {t.auth.createOneLink}
-                    </button>
-                  </p>
-                  <p className="text-xs text-slate-500 leading-relaxed">{t.auth.adminHint}</p>
-                </div>
+                <p className="text-xs text-slate-600 pt-2 border-t border-slate-200">
+                  {t.auth.needAccountPrompt}{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('register')}
+                    className="font-semibold text-blue-700 hover:text-blue-800 underline-offset-2 hover:underline cursor-pointer"
+                  >
+                    {t.auth.createOneLink}
+                  </button>
+                </p>
               </div>
             </section>
           ) : (
@@ -254,14 +265,14 @@ export function AuthPage() {
                 <div
                   role="tablist"
                   aria-label={t.auth.heroEyebrow}
-                  className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100"
+                  className="grid md:hidden grid-cols-2 gap-1 p-1 rounded-lg bg-white border border-slate-300"
                 >
                   <button
                     type="button"
                     role="tab"
                     aria-selected={false}
                     onClick={() => switchMode('login')}
-                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap"
+                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {t.auth.signInTab}
                   </button>
@@ -270,7 +281,7 @@ export function AuthPage() {
                     role="tab"
                     aria-selected={true}
                     onClick={() => switchMode('register')}
-                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition-colors whitespace-nowrap"
+                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-900 text-white transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {t.auth.createAccountTab}
                   </button>
@@ -290,13 +301,13 @@ export function AuthPage() {
                   <div>
                     <label
                       htmlFor="auth-fullname"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      className="block text-xs font-semibold text-slate-800 mb-1.5"
                     >
                       {t.auth.fullNameLabel}
                     </label>
                     <div className="relative flex items-center">
                       <User
-                        className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"
+                        className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -307,7 +318,7 @@ export function AuthPage() {
                         placeholder={t.auth.fullNamePlaceholder}
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition-colors"
+                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700 transition-colors"
                       />
                     </div>
                   </div>
@@ -315,13 +326,13 @@ export function AuthPage() {
                   <div>
                     <label
                       htmlFor="auth-email"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      className="block text-xs font-semibold text-slate-800 mb-1.5"
                     >
                       {t.auth.emailLabel}
                     </label>
                     <div className="relative flex items-center">
                       <Mail
-                        className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"
+                        className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -332,7 +343,7 @@ export function AuthPage() {
                         placeholder={t.auth.emailPlaceholder}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition-colors"
+                        className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700 transition-colors"
                       />
                     </div>
                   </div>
@@ -340,13 +351,13 @@ export function AuthPage() {
                   <div>
                     <label
                       htmlFor="auth-password"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      className="block text-xs font-semibold text-slate-800 mb-1.5"
                     >
                       {t.auth.passwordLabel}
                     </label>
                     <div className="relative flex items-center">
                       <Lock
-                        className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"
+                        className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -357,13 +368,13 @@ export function AuthPage() {
                         placeholder={t.auth.passwordPlaceholder}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full min-h-[44px] pl-10 pr-12 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition-colors"
+                        className="w-full min-h-[44px] pl-10 pr-12 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700 transition-colors"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
-                        className="absolute right-1.5 w-10 h-10 flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-lg"
+                        className="absolute right-1.5 w-10 h-10 flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg cursor-pointer"
                       >
                         {showPassword ? (
                           <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -376,7 +387,7 @@ export function AuthPage() {
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                       <span
                         className={`inline-flex items-center gap-1.5 ${
-                          hasMinLength ? 'text-emerald-700 font-medium' : 'text-slate-500'
+                          hasMinLength ? 'text-emerald-700 font-semibold' : 'text-slate-600'
                         }`}
                       >
                         {hasMinLength ? (
@@ -388,7 +399,7 @@ export function AuthPage() {
                       </span>
                       <span
                         className={`inline-flex items-center gap-1.5 ${
-                          hasLetterAndNumber ? 'text-emerald-700 font-medium' : 'text-slate-500'
+                          hasLetterAndNumber ? 'text-emerald-700 font-semibold' : 'text-slate-600'
                         }`}
                       >
                         {hasLetterAndNumber ? (
@@ -404,7 +415,7 @@ export function AuthPage() {
                   {error && (
                     <p
                       role="alert"
-                      className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"
+                      className="text-xs font-medium text-white bg-red-600 border border-red-700 rounded-xl px-3.5 py-2.5"
                     >
                       {error}
                     </p>
@@ -413,18 +424,18 @@ export function AuthPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-50 rounded-xl transition-all cursor-pointer"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 active:scale-[0.99] disabled:opacity-50 rounded-xl transition-all cursor-pointer"
                   >
                     {submitting ? t.auth.creatingAccount : t.auth.createAccountButton}
                   </button>
                 </form>
 
-                <p className="text-xs text-slate-600 pt-2 border-t border-slate-100">
+                <p className="text-xs text-slate-600 pt-2 border-t border-slate-200">
                   {t.auth.alreadyRegisteredPrompt}{' '}
                   <button
                     type="button"
                     onClick={() => switchMode('login')}
-                    className="font-semibold text-indigo-600 hover:text-indigo-700 underline-offset-2 hover:underline cursor-pointer"
+                    className="font-semibold text-blue-700 hover:text-blue-800 underline-offset-2 hover:underline cursor-pointer"
                   >
                     {t.auth.signInLink}
                   </button>
@@ -433,35 +444,20 @@ export function AuthPage() {
             </section>
           )}
 
-          <div className="stagepass-curtain" aria-hidden="true">
-            <img
-              src={DEFAULT_CATEGORY_IMAGES.concert}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover opacity-15 mix-blend-luminosity"
-            />
-          </div>
+          <div className="stagepass-curtain" aria-hidden="true" />
 
           {isLogin ? (
             <aside key="cp-in" className="stagepass-cp stagepass-cp--in hidden md:flex">
-              <p className="text-xs font-semibold tracking-wide text-indigo-200 mb-2">
-                {t.auth.heroEyebrow}
-              </p>
               <h2 className="font-display text-3xl font-bold text-white leading-tight text-balance mb-3">
                 {t.auth.curtainSignupTitle}
               </h2>
-              <p className="text-sm text-indigo-100 leading-relaxed mb-5">
+              <p className="text-sm text-slate-300 leading-relaxed mb-6">
                 {t.auth.curtainSignupCopy}
               </p>
-              <ul className="space-y-2 text-xs text-slate-200 border-t border-white/15 pt-4 mb-6">
-                <li>· {t.auth.pointBrowse}</li>
-                <li>· {t.auth.pointBook}</li>
-                <li>· {t.auth.pointManage}</li>
-              </ul>
               <button
                 type="button"
                 onClick={() => switchMode('register')}
-                className="group inline-flex items-center gap-2 min-h-[42px] px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-semibold text-sm hover:bg-indigo-50 transition-colors cursor-pointer"
+                className="group inline-flex items-center gap-2 min-h-[42px] px-5 py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm hover:bg-blue-600 transition-colors cursor-pointer"
               >
                 <span>{t.auth.curtainSignupButton}</span>
                 <ArrowRight
@@ -472,24 +468,16 @@ export function AuthPage() {
             </aside>
           ) : (
             <aside key="cp-up" className="stagepass-cp stagepass-cp--up hidden md:flex">
-              <p className="text-xs font-semibold tracking-wide text-indigo-200 mb-2">
-                {t.auth.heroEyebrow}
-              </p>
               <h2 className="font-display text-3xl font-bold text-white leading-tight text-balance mb-3">
                 {t.auth.curtainSigninTitle}
               </h2>
-              <p className="text-sm text-indigo-100 leading-relaxed mb-5">
+              <p className="text-sm text-slate-300 leading-relaxed mb-6">
                 {t.auth.curtainSigninCopy}
               </p>
-              <ul className="space-y-2 text-xs text-slate-200 border-t border-white/15 pt-4 mb-6">
-                <li>· {t.auth.pointBrowse}</li>
-                <li>· {t.auth.pointBook}</li>
-                <li>· {t.auth.pointManage}</li>
-              </ul>
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className="group inline-flex items-center gap-2 min-h-[42px] px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-semibold text-sm hover:bg-indigo-50 transition-colors cursor-pointer"
+                className="group inline-flex items-center gap-2 min-h-[42px] px-5 py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-sm hover:bg-blue-600 transition-colors cursor-pointer"
               >
                 <ArrowLeft
                   className="w-4 h-4 transition-transform group-hover:-translate-x-0.5"

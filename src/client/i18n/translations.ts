@@ -13,12 +13,13 @@ export interface TranslationCatalog {
     settings: string;
     signOut: string;
     menu: string;
+    adminTag: string;
+    openInMaps: string;
+    mapsShort: string;
   };
   settings: {
     title: string;
-    subtitle: string;
     languageHeading: string;
-    languageDescription: string;
     profileHeading: string;
     displayNameLabel: string;
     emailLabel: string;
@@ -30,18 +31,12 @@ export interface TranslationCatalog {
     savingProfile: string;
     profileSavedToast: string;
     sessionHeading: string;
-    sessionDescription: string;
     signOutButton: string;
     close: string;
   };
   categories: Record<'all' | EventCategory, string>;
   auth: {
     heroEyebrow: string;
-    heroTitle: string;
-    heroSubtitle: string;
-    pointBrowse: string;
-    pointBook: string;
-    pointManage: string;
     signInTab: string;
     createAccountTab: string;
     signInHeading: string;
@@ -60,7 +55,6 @@ export interface TranslationCatalog {
     signingIn: string;
     createAccountButton: string;
     creatingAccount: string;
-    adminHint: string;
     curtainSignupTitle: string;
     curtainSignupCopy: string;
     curtainSignupButton: string;
@@ -85,6 +79,7 @@ export interface TranslationCatalog {
     resetFilters: string;
     filtersToggle: string;
     seatsLeft: string;
+    fewSeatsLeft: string;
     soldOut: string;
     perTicket: string;
     viewAndBook: string;
@@ -100,15 +95,26 @@ export interface TranslationCatalog {
     availableSeatsLabel: string;
     eventCodeLabel: string;
     ticketPriceLabel: string;
+    durationLabel: string;
+    languageLabel: string;
+    entryLabel: string;
+    categoryMeta: Record<
+      EventCategory,
+      {
+        duration: string;
+        language: string;
+        entry: string;
+      }
+    >;
     selectTier: string;
     tiers: Record<
       TicketTier,
       {
         name: string;
-        perks: string;
         multiplierLabel: string;
       }
     >;
+    tierPerksByCategory: Record<EventCategory, Record<TicketTier, string>>;
     selectTickets: string;
     decreaseTickets: string;
     increaseTickets: string;
@@ -129,7 +135,6 @@ export interface TranslationCatalog {
   };
   bookings: {
     pageTitle: string;
-    pageSubtitle: string;
     upcomingTab: string;
     pastTab: string;
     cancelledTab: string;
@@ -217,7 +222,7 @@ export interface TranslationCatalog {
     ticketsBookedLabel: string;
     liveShowsLabel: string;
     partnerVenuesLabel: string;
-    onTimeEntryLabel: string;
+    citiesCoveredLabel: string;
   };
   blogs: {
     heading: string;
@@ -228,10 +233,12 @@ export interface TranslationCatalog {
       id: string;
       category: string;
       readTime: string;
+      author: string;
+      publishedDate: string;
       title: string;
       excerpt: string;
       body: string[];
-      imageUrl: string;
+      imageUrl?: string;
     }>;
   };
   footer: {
@@ -264,6 +271,7 @@ export interface TranslationCatalog {
     reviewSuccessToast: string;
     reviewSubmittedHeading: string;
     reviewSubmittedBody: string;
+    recentReviewsHeading: string;
   };
   errors: Record<string, string>;
 }
@@ -280,24 +288,24 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       settings: 'Settings',
       signOut: 'Sign Out',
       menu: 'Menu',
+      adminTag: 'Admin',
+      openInMaps: 'Open in Google Maps',
+      mapsShort: 'Google Maps',
     },
     settings: {
       title: 'Account Settings',
-      subtitle: 'Update your profile information, change interface language, or sign out.',
       languageHeading: 'Preferred Language',
-      languageDescription: 'Switch the entire dashboard between English and हिन्दी anytime.',
       profileHeading: 'Profile Information',
       displayNameLabel: 'Full Name',
       emailLabel: 'Email Address',
       emailLockedHint: 'Account email cannot be changed.',
-      roleLabel: 'Account Role',
-      roleAdmin: 'Administrator',
-      roleUser: 'Attendee',
+      roleLabel: 'Account',
+      roleAdmin: 'Admin',
+      roleUser: 'Member',
       saveProfile: 'Save Profile',
       savingProfile: 'Saving...',
-      profileSavedToast: 'Profile information updated.',
+      profileSavedToast: 'Profile updated.',
       sessionHeading: 'Session',
-      sessionDescription: 'Sign out of your current Stagepass session on this device.',
       signOutButton: 'Sign Out',
       close: 'Close',
     },
@@ -309,23 +317,17 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       theatre: 'Theatre',
     },
     auth: {
-      heroEyebrow: 'Event Ticket Booking',
-      heroTitle: 'Reserve verified seats for concerts, summits, matches, and theatre.',
-      heroSubtitle:
-        'Browse upcoming shows, book multiple tickets with live seat availability, or manage event capacity from a dedicated organizer dashboard.',
-      pointBrowse: 'Search upcoming events by category, date, or INR budget',
-      pointBook: 'Book multiple seats instantly and cancel before showtime',
-      pointManage: 'Admin console to create events and adjust seat capacity',
+      heroEyebrow: 'Account mode',
       signInTab: 'Sign In',
       createAccountTab: 'Create Account',
       signInHeading: 'Welcome Back',
-      signInSubheading: 'Sign in with your user or administrator credentials',
+      signInSubheading: 'Sign in to view your bookings and book tickets.',
       registerHeading: 'Create Account',
-      registerSubheading: 'Register as an attendee to book and manage tickets',
+      registerSubheading: 'Enter your details to create a Stagepass account.',
       fullNameLabel: 'Full Name',
-      fullNamePlaceholder: 'Aarav Mehta',
+      fullNamePlaceholder: 'Rohan Kulkarni',
       emailLabel: 'Email Address',
-      emailPlaceholder: 'you@example.com',
+      emailPlaceholder: 'rohan.kulkarni@gmail.com',
       passwordLabel: 'Password',
       passwordPlaceholder: 'Enter password',
       showPassword: 'Show password',
@@ -334,14 +336,12 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       signingIn: 'Signing in...',
       createAccountButton: 'Create Account',
       creatingAccount: 'Creating account...',
-      adminHint: 'Administrators are routed automatically to the Admin Dashboard upon sign-in.',
       curtainSignupTitle: 'New to Stagepass?',
       curtainSignupCopy:
-        'Create an attendee account in seconds to track live seat availability and reserve multiple tickets.',
+        'Create an account to book tickets and keep all your entry passes in one place.',
       curtainSignupButton: 'Sign Up',
-      curtainSigninTitle: 'Already registered?',
-      curtainSigninCopy:
-        'Sign in with your Stagepass credentials to manage upcoming reservations or open the admin console.',
+      curtainSigninTitle: 'Already have an account?',
+      curtainSigninCopy: 'Sign in to view your upcoming shows and saved entry passes.',
       curtainSigninButton: 'Sign In',
       needAccountPrompt: 'Need an account?',
       createOneLink: 'Create one',
@@ -352,7 +352,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     },
     events: {
       pageTitle: 'Upcoming Events',
-      pageSubtitle: 'Live seat counts in real time with instant multi-ticket booking.',
+      pageSubtitle: 'Concerts, conferences, sports, and theatre across Indian cities.',
       searchPlaceholder: 'Search by event title, venue, or code...',
       dateFromLabel: 'From Date',
       dateToLabel: 'To Date',
@@ -361,6 +361,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       resetFilters: 'Reset Filters',
       filtersToggle: 'Filters',
       seatsLeft: 'seats left',
+      fewSeatsLeft: 'Few seats left',
       soldOut: 'Sold Out',
       perTicket: 'per ticket',
       viewAndBook: 'View & Book',
@@ -376,22 +377,66 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       availableSeatsLabel: 'Available Seats',
       eventCodeLabel: 'Event Code',
       ticketPriceLabel: 'Ticket Price',
+      durationLabel: 'Duration',
+      languageLabel: 'Language',
+      entryLabel: 'Entry',
+      categoryMeta: {
+        concert: {
+          duration: 'Approx. 2 hrs',
+          language: 'Hindi / Instrumental',
+          entry: 'Gates open 45 min before start',
+        },
+        conference: {
+          duration: 'Full day (9:30 AM – 5:30 PM)',
+          language: 'English',
+          entry: 'Registration desk opens 8:45 AM',
+        },
+        sports: {
+          duration: '90 min + halftime',
+          language: 'Stadium event',
+          entry: 'Gates open 90 min before kick-off',
+        },
+        theatre: {
+          duration: '1 hr 40 min (no interval)',
+          language: 'Hindi & English',
+          entry: 'Doors close at curtain rise',
+        },
+      },
       selectTier: 'Select Ticket Tier',
       tiers: {
         silver: {
           name: 'Silver Standard',
-          perks: 'General seating & digital QR entry pass',
           multiplierLabel: 'Base Price',
         },
         gold: {
           name: 'Gold Prime',
-          perks: 'Mid-arena reserved view & priority check-in lane',
           multiplierLabel: '1.5x',
         },
         vip: {
           name: 'VIP Lounge',
-          perks: 'Front-row stage zone, lounge access & express gate',
           multiplierLabel: '2.2x',
+        },
+      },
+      tierPerksByCategory: {
+        concert: {
+          silver: 'Lawn & rear gallery access with QR entry',
+          gold: 'Mid-tier seated block near sound desk',
+          vip: 'Front enclosure closest to stage & priority gate',
+        },
+        conference: {
+          silver: 'Main auditorium seating & afternoon tea',
+          gold: 'Reserved front half rows & lunch pass',
+          vip: 'Front rows, speaker lounge access & badge desk',
+        },
+        sports: {
+          silver: 'Upper East & West gallery seating',
+          gold: 'Lower stand midfield view with shade cover',
+          vip: 'Club pavilion seating & hospitality deck access',
+        },
+        theatre: {
+          silver: 'Rear tiered seating with clear sightline',
+          gold: 'Center rows 4–7 facing main thrust stage',
+          vip: 'Front rows 1–3 closest to performers',
         },
       },
       selectTickets: 'Select Tickets',
@@ -402,8 +447,8 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       billPricePerTicket: 'Price per ticket',
       billTickets: 'Tickets',
       billSubtotal: 'Subtotal',
-      billConvenienceFee: 'Platform & QR Pass Fee',
-      billFreeLabel: 'Free',
+      billConvenienceFee: 'Booking Fee',
+      billFreeLabel: '₹0',
       totalLabel: 'Total Payable',
       bookButton: (count) => `Book ${count} ${count === 1 ? 'Ticket' : 'Tickets'}`,
       bookingInProgress: 'Confirming booking...',
@@ -414,7 +459,6 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     },
     bookings: {
       pageTitle: 'My Bookings',
-      pageSubtitle: 'Review your confirmed tickets, view your Entry QR pass, or cancel before showtime.',
       upcomingTab: 'Upcoming',
       pastTab: 'Past',
       cancelledTab: 'Cancelled',
@@ -430,12 +474,12 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       viewEvent: 'View Event',
       viewEntryQr: 'Entry QR',
       entryQrTitle: 'Digital Entry Pass',
-      entryQrSubtitle: 'Present this QR pass at the venue entrance gate for fast verification.',
+      entryQrSubtitle: 'Show this QR code at the venue gate.',
       entryQrPassId: 'Pass ID',
       entryQrTier: 'Ticket Tier',
       entryQrAttendee: 'Attendee',
       entryQrTickets: 'Admits',
-      entryQrGateInstruction: 'Keep brightness up while scanning at the entry gate.',
+      entryQrGateInstruction: 'Keep screen brightness up at the gate scanner.',
       closeQr: 'Close Pass',
       emptyTitle: 'No bookings found',
       emptyBody: 'Explore upcoming events to book your first tickets.',
@@ -443,7 +487,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     },
     admin: {
       pageTitle: 'Admin Dashboard',
-      pageSubtitle: 'Create events, adjust seat inventory up or down, and monitor ticket bookings.',
+      pageSubtitle: 'Events, seat capacity, and attendee bookings.',
       createEvent: 'Create Event',
       statTotalEvents: 'Total Events',
       statUpcomingEvents: 'Upcoming Events',
@@ -484,7 +528,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       saving: 'Saving...',
       seatModalTitle: 'Increase or Decrease Seats',
       seatModalSubtitle: (avail, total) =>
-        `Current inventory: ${avail} available out of ${total} total seats.`,
+        `Current capacity: ${avail} available out of ${total} total seats.`,
       increaseSeatsMode: 'Increase Seats',
       decreaseSeatsMode: 'Decrease Seats',
       seatChangeLabel: 'Seat Change Count',
@@ -500,64 +544,69 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     },
     platformNumbers: {
       heading: 'Our Platform in Numbers',
-      demoNote: 'Note: The figures below are demo numbers shown for illustration.',
+      demoNote: 'Sample demo figures shown for illustration.',
       ticketsBookedLabel: 'Tickets Booked',
       liveShowsLabel: 'Live Shows Hosted',
       partnerVenuesLabel: 'Partner Venues',
-      onTimeEntryLabel: 'Smooth Check-In Rate',
+      citiesCoveredLabel: 'Cities Covered',
     },
     blogs: {
       heading: 'Blogs & Stories',
-      subtitle: 'Venue guides, artist spotlights, and practical tips for live event attendees.',
+      subtitle: 'Notes from venue crews, sound engineers, and regular eventgoers.',
       readStory: 'Read Story',
       closeStory: 'Close',
       stories: [
         {
-          id: 'acoustic-sound-stages',
+          id: 'open-air-soundcheck-notes',
           category: 'Concerts',
-          readTime: '4 min read',
-          title: 'How Open-Air Amphitheatres Shape Acoustic Night Performances',
-          excerpt:
-            'A behind-the-scenes look at stage calibration, string acoustics, and choosing the best seating zone for evening concerts.',
-          body: [
-            'Open-air venues like Mumbai’s Jio World Garden rely on directional line-array speakers and time-aligned delay towers so every listener—from front-row seats to lawn enclosures—hears balanced vocals and strings.',
-            'Before doors open, sound engineers walk the full seating grid during sunset soundcheck to tune out wind reflections and preserve vocal clarity.',
-            'For the best acoustic experience, arrive 30 minutes early, review your venue gate on your Stagepass booking receipt, and pick central gallery blocks when booking multiple group tickets.',
-          ],
-          imageUrl: '/src/assets/images/event_concert_live_1797013786310.jpg',
-        },
-        {
-          id: 'engineering-summits-guide',
-          category: 'Conferences',
           readTime: '3 min read',
-          title: 'Making the Most of Full-Day Tech & Architecture Summits',
+          author: 'Meera Deshmukh',
+          publishedDate: '14 Nov 2026',
+          title: 'Why Standing Near the Sound Desk Beats the Front Barricade',
           excerpt:
-            'From multi-track scheduling to live Q&A sessions, here is how attendees plan high-impact conference days.',
+            'A concert engineer explains how outdoor delay towers are tuned at dusk and where vocal clarity actually peaks.',
           body: [
-            'Modern engineering conferences pack keynotes, hands-on reliability workshops, and hallway networking into a single day.',
-            'Reserving group seats together helps teams split across parallel tracks and regroup during lunch briefings to share notes.',
-            'Keep your event code handy at registration desks for fast badge pickup and instant entry.',
+            'At open-air grounds like Jio World Garden, the front barricade puts you right below the stage monitors—meaning bass cabinets dominate while vocals carry overhead. Walk 25 to 30 meters back near the front-of-house console and you hear the exact mix the sound engineer is balancing.',
+            'Crew teams walk the lawn rows during the 5:30 PM soundcheck to compensate for evening coastal wind. Arriving 30 minutes before gates close gives you enough time to settle in that central listening pocket before the opening set.',
           ],
-          imageUrl: '/src/assets/images/event_tech_conference_1797013787825.jpg',
+          imageUrl: '/src/assets/images/blog_soundcheck_console_1797074064666.jpg',
         },
         {
-          id: 'contemporary-stage-theatre',
-          category: 'Theatre',
-          readTime: '5 min read',
-          title: 'Inside Intimate Black-Box & Proscenium Theatre Revival',
+          id: 'conference-track-notes',
+          category: 'Conferences',
+          readTime: '4 min read',
+          author: 'Karthik Nair',
+          publishedDate: '28 Nov 2026',
+          title: 'Planning a Single-Day Tech Summit Without Session Fatigue',
           excerpt:
-            'Why bilingual Hindi and English stage productions are drawing packed weekend houses across Indian cultural venues.',
+            'Notes from regular Bengaluru conference attendees on picking two deep tracks and leaving room for hallway talks.',
           body: [
-            'Intimate stages bring audiences within meters of live performers, turning subtle lighting cues and dialogue into a shared experience.',
-            'Because theatre capacities are intentionally smaller—often under 120 seats—tracking live seat inventory helps friends book adjacent seats before shows sell out.',
-            'If plans change unexpectedly, Stagepass lets you cancel confirmed bookings anytime before curtain rise so seats return immediately to fellow theatregoers.',
+            'Trying to sit through eight consecutive talks between 10 AM and 5 PM rarely works. Most engineers get far more value by marking two deep-dive sessions in the morning and keeping one afternoon slot open for Q&A corners.',
+            'If your team is attending together, split parallel tracks in the afternoon and compare notes over evening coffee rather than crowding into the same hall.',
+            'At KTPO Whitefield, morning traffic along ITPL Road builds up quickly after 9:15 AM—reach the registration desk half an hour early so badge pickup never cuts into the opening keynote.',
+            'Bring a light jacket as well: conference auditoriums stay heavily air-conditioned even during afternoon sessions.',
           ],
-          imageUrl: '/src/assets/images/event_theatre_stage_1797013788066.jpg',
+        },
+        {
+          id: 'juhu-evening-curtain-rise',
+          category: 'Theatre',
+          readTime: '4 min read',
+          author: 'Farhan Qureshi',
+          publishedDate: '4 Dec 2026',
+          title: 'Evenings at Prithvi: Tea in the Courtyard Before Curtain Rise',
+          excerpt:
+            'In Juhu, half the ritual of watching a two-act play happens outside the brick auditorium before the first bell rings.',
+          body: [
+            'Prithvi Theatre runs strictly on time. Because the thrust stage places the audience just a few feet from the actors, ushers close the doors the moment the third bell fades and do not permit late entry.',
+            'Regulars arrive an hour early—grabbing Irani chai and bun maska under the bamboo canopy in the courtyard while actors and crew cross paths near the foyer bookshop.',
+            'With fewer than a hundred seats inside the hall, every corner has a direct view, though rows two and three give you the sharpest sense of stage lighting and unamplified dialogue.',
+          ],
+          imageUrl: '/src/assets/images/blog_theatre_courtyard_1797074065449.jpg',
         },
       ],
     },
     footer: {
-      tagline: 'Verified live event discovery, multi-ticket booking, and transparent seat inventory.',
+      tagline: 'Live concerts, sports, conferences, and theatre across India.',
       exploreHeading: 'Explore',
       supportHeading: 'Support & Policies',
       eventButton: 'Events',
@@ -573,33 +622,33 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
         {
           title: '01. Browse & Filter Upcoming Events',
           detail:
-            'Use the search bar, category tabs, date range, and INR price filters on Upcoming Events to find the show you want.',
+            'Search by title, venue, category, date, or INR price range on Upcoming Events.',
         },
         {
-          title: '02. Choose Your Ticket Quantity',
+          title: '02. Pick Your Tier & Quantity',
           detail:
-            'Open any event card to view live available seats, select 1 or more tickets, and check the exact INR total.',
+            'Open an event to select Silver, Gold, or VIP seating, set ticket count, and check the itemized INR total.',
         },
         {
-          title: '03. Confirm & Manage Anytime',
+          title: '03. Get Your Entry QR Pass',
           detail:
-            'Click Book Tickets to lock in your seats immediately. You can review or cancel confirmed bookings in My Bookings before the event starts.',
+            'Confirmed bookings appear immediately in My Bookings with a scannable Entry QR code and pre-show cancellation.',
         },
       ],
       browseEventsNow: 'Browse Upcoming Events',
       termsTitle: 'Terms & Conditions',
       termsPoints: [
-        'All ticket bookings deduct seats from live event availability in real time at confirmation.',
-        'Confirmed bookings can be cancelled by the ticket holder anytime before the scheduled event start time.',
-        'Once an event begins or has passed, ticket cancellations are closed and seats cannot be refunded.',
-        'Organizers reserve the right to update venue, timing, or seat capacity through the Stagepass console.',
+        'Seats are deducted from event availability immediately upon booking confirmation.',
+        'Confirmed tickets can be cancelled anytime before the scheduled event start time.',
+        'Cancellations close once an event starts, and past-event tickets are non-refundable.',
+        'Organizers may update event schedule, venue entry instructions, or total capacity.',
       ],
       privacyTitle: 'Privacy Policy',
       privacyPoints: [
-        'Stagepass stores only the account details required for authentication and ticket reservations (name, email, and role).',
-        'Passwords are never saved in plain text; they are salted and hashed securely on the server.',
-        'Your personal booking history is visible only to your authenticated account and event administrators.',
-        'No sensitive API secrets or private credentials are ever exposed in browser storage or client bundles.',
+        'We collect your name, email address, and booking records solely to issue tickets and verify venue entry.',
+        'Your booking details are used only for order confirmation, Entry QR passes, and customer support.',
+        'Stagepass does not sell or rent attendee contact details to third-party advertisers.',
+        'To request account closure or removal of past booking records, contact support@stagepass.in.',
       ],
       reviewTitle: 'Write a Review',
       reviewSubtitle: 'Share your experience booking events and tickets on Stagepass.',
@@ -609,9 +658,10 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       reviewCommentPlaceholder: 'Tell us what worked well or what we can improve...',
       reviewSubmitButton: 'Submit Review',
       reviewErrorEmpty: 'Please write a short review before submitting.',
-      reviewSuccessToast: 'Thank you! Your review has been recorded.',
+      reviewSuccessToast: 'Thank you! Your review has been saved.',
       reviewSubmittedHeading: 'Thank you for your review!',
-      reviewSubmittedBody: 'Your feedback helps us improve live event booking for everyone.',
+      reviewSubmittedBody: 'Your review has been saved below.',
+      recentReviewsHeading: 'Your Recent Reviews',
     },
     errors: {
       NAME_REQUIRED: 'Full name is required.',
@@ -659,24 +709,24 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       settings: 'सेटिंग्स',
       signOut: 'लॉग आउट',
       menu: 'मेनू',
+      adminTag: 'एडमिन',
+      openInMaps: 'Google Maps में खोलें',
+      mapsShort: 'Google Maps',
     },
     settings: {
       title: 'खाता सेटिंग्स',
-      subtitle: 'अपनी प्रोफ़ाइल जानकारी अपडेट करें, भाषा बदलें या लॉग आउट करें।',
-      languageHeading: 'पसंदीदा भाषा',
-      languageDescription: 'पूरे डैशबोर्ड को कभी भी English और हिन्दी के बीच बदलें।',
+      languageHeading: 'भाषा चुनें',
       profileHeading: 'प्रोफ़ाइल जानकारी',
       displayNameLabel: 'पूरा नाम',
       emailLabel: 'ईमेल पता',
       emailLockedHint: 'खाते का ईमेल पता बदला नहीं जा सकता।',
-      roleLabel: 'खाता भूमिका',
-      roleAdmin: 'एडमिन (Admin)',
-      roleUser: 'उपयोगकर्ता (Attendee)',
+      roleLabel: 'खाता',
+      roleAdmin: 'एडमिन',
+      roleUser: 'सदस्य',
       saveProfile: 'प्रोफ़ाइल सहेजें',
       savingProfile: 'सहेजा जा रहा है...',
-      profileSavedToast: 'प्रोफ़ाइल जानकारी अपडेट हो गई।',
-      sessionHeading: 'सत्र (Session)',
-      sessionDescription: 'इस डिवाइस पर अपने वर्तमान स्टेजपास सत्र से लॉग आउट करें।',
+      profileSavedToast: 'प्रोफ़ाइल अपडेट हो गई।',
+      sessionHeading: 'सत्र',
       signOutButton: 'लॉग आउट करें',
       close: 'बंद करें',
     },
@@ -688,23 +738,17 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       theatre: 'नाट्य / थियेटर',
     },
     auth: {
-      heroEyebrow: 'इवेंट टिकट बुकिंग सिस्टम',
-      heroTitle: 'संगीत, सम्मेलन, खेल और थियेटर कार्यक्रमों के टिकट आसानी से बुक करें।',
-      heroSubtitle:
-        'आगामी कार्यक्रम खोजें, लाइव सीट उपलब्धता के साथ एक से अधिक टिकट बुक करें, या एडमिन डैशबोर्ड से कार्यक्रम और सीटें प्रबंधित करें।',
-      pointBrowse: 'श्रेणी, तारीख और बजट के अनुसार आगामी कार्यक्रम खोजें',
-      pointBook: 'एक से अधिक टिकट बुक करें और शुरू होने से पहले रद्द करें',
-      pointManage: 'कार्यक्रम बनाने और सीटें बढ़ाने/घटाने के लिए एडमिन नियंत्रण',
+      heroEyebrow: 'खाता विकल्प',
       signInTab: 'लॉग इन',
       createAccountTab: 'नया खाता',
       signInHeading: 'वापसी पर स्वागत है',
-      signInSubheading: 'अपने यूज़र या एडमिन खाते से लॉग इन करें',
+      signInSubheading: 'अपनी बुकिंग देखने और टिकट बुक करने के लिए लॉग इन करें।',
       registerHeading: 'नया खाता बनाएं',
-      registerSubheading: 'टिकट बुक करने के लिए अपना यूज़र खाता पंजीकृत करें',
+      registerSubheading: 'अपना स्टेजपास खाता बनाने के लिए जानकारी भरें।',
       fullNameLabel: 'पूरा नाम',
-      fullNamePlaceholder: 'आरव मेहता',
+      fullNamePlaceholder: 'रोहन कुलकर्णी',
       emailLabel: 'ईमेल पता',
-      emailPlaceholder: 'you@example.com',
+      emailPlaceholder: 'rohan.kulkarni@gmail.com',
       passwordLabel: 'पासवर्ड',
       passwordPlaceholder: 'पासवर्ड दर्ज करें',
       showPassword: 'पासवर्ड दिखाएं',
@@ -713,25 +757,23 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       signingIn: 'लॉग इन हो रहा है...',
       createAccountButton: 'खाता बनाएं',
       creatingAccount: 'खाता बन रहा है...',
-      adminHint: 'एडमिन लॉग इन करने पर सीधे एडमिन डैशबोर्ड खुलता है।',
       curtainSignupTitle: 'स्टेजपास पर नए हैं?',
       curtainSignupCopy:
-        'लाइव सीट उपलब्धता देखने और एक साथ कई टिकट बुक करने के लिए कुछ ही सेकंड में नया खाता बनाएं।',
+        'टिकट बुक करने और अपने सभी एंट्री पास एक जगह रखने के लिए नया खाता बनाएं।',
       curtainSignupButton: 'नया खाता बनाएं',
       curtainSigninTitle: 'पहले से खाता है?',
-      curtainSigninCopy:
-        'अपनी बुक की गई टिकट देखने, आगामी कार्यक्रम खोजने या एडमिन डैशबोर्ड खोलने के लिए लॉग इन करें।',
+      curtainSigninCopy: 'अपने आगामी शो और एंट्री पास देखने के लिए लॉग इन करें।',
       curtainSigninButton: 'लॉग इन',
       needAccountPrompt: 'नया खाता चाहिए?',
       createOneLink: 'अभी बनाएं',
-      alreadyRegisteredPrompt: 'पहले से पंजीकृत हैं?',
+      alreadyRegisteredPrompt: 'पहले से खाता है?',
       signInLink: 'लॉग इन करें',
       passwordRuleLength: 'कम से कम 6 अक्षर',
       passwordRuleMix: 'अक्षर और अंक दोनों शामिल हों',
     },
     events: {
       pageTitle: 'आगामी कार्यक्रम',
-      pageSubtitle: 'लाइव सीट उपलब्धता के साथ तुरंत एक से अधिक टिकट बुक करें।',
+      pageSubtitle: 'भारत के प्रमुख शहरों में संगीत, सम्मेलन, खेल और नाट्य कार्यक्रम।',
       searchPlaceholder: 'कार्यक्रम का नाम, स्थान या कोड खोजें...',
       dateFromLabel: 'प्रारंभ तिथि',
       dateToLabel: 'अंतिम तिथि',
@@ -740,6 +782,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       resetFilters: 'फ़िल्टर रीसेट करें',
       filtersToggle: 'फ़िल्टर',
       seatsLeft: 'सीटें शेष',
+      fewSeatsLeft: 'कुछ ही सीटें शेष',
       soldOut: 'हाउसफुल',
       perTicket: 'प्रति टिकट',
       viewAndBook: 'विवरण और बुकिंग',
@@ -755,22 +798,66 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       availableSeatsLabel: 'उपलब्ध सीटें',
       eventCodeLabel: 'इवेंट कोड',
       ticketPriceLabel: 'टिकट मूल्य',
-      selectTier: 'टिकट श्रेणी (Tier) चुनें',
+      durationLabel: 'अवधि',
+      languageLabel: 'भाषा',
+      entryLabel: 'प्रवेश',
+      categoryMeta: {
+        concert: {
+          duration: 'लगभग 2 घंटे',
+          language: 'हिन्दी / वाद्य संगीत',
+          entry: 'शो से 45 मिनट पहले प्रवेश शुरू',
+        },
+        conference: {
+          duration: 'पूरा दिन (सुबह 9:30 – शाम 5:30)',
+          language: 'अंग्रेज़ी',
+          entry: 'रजिस्ट्रेशन डेस्क सुबह 8:45 से खुलेगा',
+        },
+        sports: {
+          duration: '90 मिनट + हाफ़टाइम',
+          language: 'स्टेडियम मैच',
+          entry: 'मैच से 90 मिनट पहले गेट खुलेंगे',
+        },
+        theatre: {
+          duration: '1 घंटा 40 मिनट (बिना अंतराल)',
+          language: 'हिन्दी और अंग्रेज़ी',
+          entry: 'पर्दा उठते ही दरवाज़े बंद हो जाएंगे',
+        },
+      },
+      selectTier: 'टिकट श्रेणी चुनें',
       tiers: {
         silver: {
           name: 'सिल्वर स्टैंडर्ड',
-          perks: 'सामान्य सीट और डिजिटल QR एंट्री पास',
           multiplierLabel: 'आधार मूल्य',
         },
         gold: {
           name: 'गोल्ड प्राइम',
-          perks: 'मध्य क्षेत्र की आरक्षित सीट और प्राथमिकता प्रवेश',
           multiplierLabel: '1.5x',
         },
         vip: {
           name: 'VIP लाउंज',
-          perks: 'प्रथम पंक्ति मंच दृश्य, लाउंज और तेज़ प्रवेश द्वार',
           multiplierLabel: '2.2x',
+        },
+      },
+      tierPerksByCategory: {
+        concert: {
+          silver: 'लॉन और पिछली गैलरी में सामान्य प्रवेश',
+          gold: 'साउंड डेस्क के पास मध्य क्षेत्र की आरक्षित सीट',
+          vip: 'मंच के सबसे करीब फ्रंट ज़ोन और तेज़ गेट प्रवेश',
+        },
+        conference: {
+          silver: 'मुख्य सभागार में सीट और शाम की चाय',
+          gold: 'आगे की कतारों में आरक्षित सीट और लंच पास',
+          vip: 'फ्रंट रो सीट, स्पीकर लाउंज और अलग बैज डेस्क',
+        },
+        sports: {
+          silver: 'ईस्ट और वेस्ट ऊपरी गैलरी सीट',
+          gold: 'मिडफील्ड के सामने शेड वाले लोअर स्टैंड की सीट',
+          vip: 'क्लब पवेलियन सीट और हॉस्पिटैलिटी डेस्क',
+        },
+        theatre: {
+          silver: 'पीछे की सीढ़ीदार कतारों से साफ़ दृश्य',
+          gold: 'थ्रस्ट मंच के सामने बीच की 4–7 कतारें',
+          vip: 'कलाकारों के सबसे नज़दीक पहली 1–3 कतारें',
         },
       },
       selectTickets: 'टिकट चुनें',
@@ -781,8 +868,8 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       billPricePerTicket: 'प्रति टिकट मूल्य',
       billTickets: 'टिकट संख्या',
       billSubtotal: 'उप-योग',
-      billConvenienceFee: 'प्लेटफ़ॉर्म और QR पास शुल्क',
-      billFreeLabel: 'निःशुल्क',
+      billConvenienceFee: 'बुकिंग शुल्क',
+      billFreeLabel: '₹0',
       totalLabel: 'कुल देय राशि',
       bookButton: (count) => `${count} टिकट बुक करें`,
       bookingInProgress: 'बुकिंग की पुष्टि हो रही है...',
@@ -793,7 +880,6 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     },
     bookings: {
       pageTitle: 'मेरी बुकिंग',
-      pageSubtitle: 'अपनी बुक की गई टिकट और एंट्री QR पास देखें या कार्यक्रम शुरू होने से पहले रद्द करें।',
       upcomingTab: 'आगामी',
       pastTab: 'पिछली',
       cancelledTab: 'रद्द की गई',
@@ -809,12 +895,12 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       viewEvent: 'कार्यक्रम देखें',
       viewEntryQr: 'एंट्री QR',
       entryQrTitle: 'डिजिटल एंट्री पास',
-      entryQrSubtitle: 'त्वरित प्रवेश जांच के लिए आयोजन स्थल के प्रवेश द्वार पर यह QR पास दिखाएं।',
+      entryQrSubtitle: 'प्रवेश द्वार पर यह QR कोड दिखाएं।',
       entryQrPassId: 'पास आईडी',
       entryQrTier: 'टिकट श्रेणी',
       entryQrAttendee: 'दर्शक का नाम',
       entryQrTickets: 'मान्य प्रवेश',
-      entryQrGateInstruction: 'गेट पर स्कैन करते समय स्क्रीन की चमक तेज रखें।',
+      entryQrGateInstruction: 'गेट पर स्कैन करते समय स्क्रीन की रोशनी तेज़ रखें।',
       closeQr: 'पास बंद करें',
       emptyTitle: 'अभी कोई बुकिंग नहीं है',
       emptyBody: 'अपनी पहली टिकट बुक करने के लिए आगामी कार्यक्रम देखें।',
@@ -822,7 +908,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     },
     admin: {
       pageTitle: 'एडमिन डैशबोर्ड',
-      pageSubtitle: 'कार्यक्रम बनाएं, सीटें बढ़ाएं या घटाएं, और सभी बुकिंग प्रबंधित करें।',
+      pageSubtitle: 'कार्यक्रम, सीट क्षमता और बुकिंग प्रबंधन।',
       createEvent: 'नया कार्यक्रम बनाएं',
       statTotalEvents: 'कुल कार्यक्रम',
       statUpcomingEvents: 'आगामी कार्यक्रम',
@@ -879,64 +965,69 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     },
     platformNumbers: {
       heading: 'आंकड़ों में हमारा मंच',
-      demoNote: 'नोट: नीचे दिखाए गए आंकड़े केवल प्रदर्शन (डेमो) के लिए हैं।',
+      demoNote: 'नोट: उदाहरण के लिए दिखाए गए डेमो आंकड़े।',
       ticketsBookedLabel: 'बुक किए गए टिकट',
       liveShowsLabel: 'आयोजित लाइव कार्यक्रम',
       partnerVenuesLabel: 'साझेदार आयोजन स्थल',
-      onTimeEntryLabel: 'सुगम प्रवेश दर',
+      citiesCoveredLabel: 'शामिल शहर',
     },
     blogs: {
       heading: 'ब्लॉग और कहानियाँ',
-      subtitle: 'आयोजन स्थलों की जानकारी, कलाकारों की झलक और दर्शकों के लिए उपयोगी मार्गदर्शिका।',
+      subtitle: 'आयोजन स्थलों, साउंड टीम और नियमित दर्शकों के अनुभव।',
       readStory: 'कहानी पढ़ें',
       closeStory: 'बंद करें',
       stories: [
         {
-          id: 'acoustic-sound-stages',
+          id: 'open-air-soundcheck-notes',
           category: 'संगीत कार्यक्रम',
-          readTime: '4 मिनट पठन',
-          title: 'ओपन-एयर एम्फीथिएटर में लाइव ध्वनि और मंच की तैयारी',
-          excerpt:
-            'जानिए कैसे साउंड इंजीनियर लाइव ऑर्केस्ट्रा और ओपन-एयर कॉन्सर्ट के लिए बेहतरीन ध्वनि संतुलन तैयार करते हैं।',
-          body: [
-            'ओपन-एयर संगीत कार्यक्रमों में दिशात्मक स्पीकर और सटीक टाइम-अलाइनमेंट का उपयोग किया जाता है ताकि हर दर्शक को स्पष्ट और संतुलित आवाज़ मिल सके।',
-            'कार्यक्रम शुरू होने से पहले साउंड टीम पूरे परिसर में ध्वनि जांच करती है ताकि हवा या प्रतिध्वनि से संगीत प्रभावित न हो।',
-            'बेहतर अनुभव के लिए शो से 30 मिनट पहले पहुंचें और अपनी स्टेजपास बुकिंग रसीद पर प्रवेश द्वार की जानकारी देखें।',
-          ],
-          imageUrl: '/src/assets/images/event_concert_live_1797013786310.jpg',
-        },
-        {
-          id: 'engineering-summits-guide',
-          category: 'सम्मेलन',
           readTime: '3 मिनट पठन',
-          title: 'पूरे दिन के टेक और क्लाउड सम्मेलन का पूरा लाभ कैसे उठाएं',
+          author: 'मीरा देशमुख',
+          publishedDate: '14 नवम्बर 2026',
+          title: 'ओपन-एयर कॉन्सर्ट में साउंड डेस्क के पास की जगह क्यों बेहतर होती है',
           excerpt:
-            'मल्टी-ट्रैक सत्रों के चयन से लेकर टीम के साथ ग्रुप टिकट बुक करने तक की व्यावहारिक रणनीति।',
+            'साउंड इंजीनियर बताती हैं कि शाम के साउंडचेक में स्पीकर कैसे सेट किए जाते हैं और सबसे साफ आवाज़ कहां मिलती है।',
           body: [
-            'आधुनिक तकनीक और इंजीनियरिंग सम्मेलनों में मुख्य भाषण, व्यावहारिक कार्यशालाएं और नेटवर्किंग सत्र एक साथ चलते हैं।',
-            'एक साथ कई टिकट बुक करने से आपकी टीम अलग-अलग सत्रों में भाग लेकर बाद में अनुभव साझा कर सकती है।',
-            'तेज़ प्रवेश के लिए अपने इवेंट कोड और पुष्ट बुकिंग विवरण को तैयार रखें।',
+            'जियो वर्ल्ड गार्डन जैसे खुले मैदानों में सबसे आगे खड़े होने पर स्टेज मॉनिटर और बेस की आवाज़ हावी रहती है। अगर आप मंच से 25–30 मीटर पीछे मिक्सिंग कंसोल के पास बैठें, तो वही संतुलित आवाज़ सुनाई देती है जो साउंड इंजीनियर सेट करता है।',
+            'शाम साढ़े पांच बजे के साउंडचेक में टीम हवा के रुख के हिसाब से स्पीकर मिलाती है। गेट खुलने के बाद कम से कम 30 मिनट पहले पहुंच जाएं ताकि आप बीच वाली कतार में अच्छी जगह चुन सकें।',
           ],
-          imageUrl: '/src/assets/images/event_tech_conference_1797013787825.jpg',
+          imageUrl: '/src/assets/images/blog_soundcheck_console_1797074064666.jpg',
         },
         {
-          id: 'contemporary-stage-theatre',
-          category: 'नाट्य / थियेटर',
-          readTime: '5 मिनट पठन',
-          title: 'आधुनिक हिंदी और द्विभाषी रंगमंच की बढ़ती लोकप्रियता',
+          id: 'conference-track-notes',
+          category: 'सम्मेलन',
+          readTime: '4 मिनट पठन',
+          author: 'कार्तिक नायर',
+          publishedDate: '28 नवम्बर 2026',
+          title: 'एक दिन के टेक सम्मेलन की योजना थकान के बिना कैसे बनाएं',
           excerpt:
-            'प्रमुख सांस्कृतिक सभागारों में छोटे और सजीव नाट्य मंचन दर्शकों को फिर से थियेटर की ओर कैसे आकर्षित कर रहे हैं।',
+            'बेंगलुरु के नियमित प्रतिभागियों के अनुभव से जानें कि सही सत्र कैसे चुनें और नेटवर्किंग के लिए समय कैसे बचाएं।',
           body: [
-            'अंतरंग थियेटर मंच दर्शकों को कलाकारों के बिल्कुल करीब ले आते हैं, जिससे संवाद और प्रकाश सज्जा का प्रभाव कई गुना बढ़ जाता है।',
-            'कम सीट क्षमता होने के कारण लाइव सीट संख्या देखकर समय पर बुकिंग करना बेहद मददगार रहता है।',
-            'यदि आपकी योजना बदल जाए, तो कार्यक्रम शुरू होने से पहले आप कभी भी अपनी बुकिंग रद्द कर सकते हैं।',
+            'सुबह 10 से शाम 5 बजे तक लगातार आठ सत्र सुनना अक्सर भारी पड़ जाता है। सुबह के दो मुख्य सत्र चुनना और दोपहर में प्रश्नोत्तर के लिए समय रखना ज़्यादा उपयोगी रहता है।',
+            'अगर आपकी टीम साथ आई है, तो दोपहर के अलग-अलग ट्रैक में बंट जाएं और शाम को कॉफ़ी के दौरान नोट्स साझा करें।',
+            'व्हाइटफील्ड स्थित केटीपीओ में सुबह 9:15 के बाद ट्रैफ़िक बढ़ जाता है, इसलिए बैज लेने के लिए आधे घंटे पहले पहुंचना बेहतर रहता है।',
+            'साथ में एक हल्का जैकेट रखें क्योंकि सभागार के अंदर एसी काफी ठंडा रहता है।',
           ],
-          imageUrl: '/src/assets/images/event_theatre_stage_1797013788066.jpg',
+        },
+        {
+          id: 'juhu-evening-curtain-rise',
+          category: 'नाट्य / थियेटर',
+          readTime: '4 मिनट पठन',
+          author: 'फ़रहान कुरैशी',
+          publishedDate: '4 दिसम्बर 2026',
+          title: 'पृथ्वी थियेटर की शाम: पर्दा उठने से पहले कैफ़े की चाय',
+          excerpt:
+            'जुहू में नाटक देखने का आधा मज़ा तीसरी घंटी बजने से पहले आंगन की ईंटों वाली दीवारों के पास ही शुरू हो जाता है।',
+          body: [
+            'पृथ्वी थियेटर में समय का सख्त पालन होता है। मंच दर्शकों के बिल्कुल करीब होने के कारण तीसरी घंटी के बाद दरवाज़े बंद कर दिए जाते हैं और देर से आने वालों को प्रवेश नहीं मिलता।',
+            'नियमित दर्शक शो से एक घंटा पहले पहुंचकर बाहर बांस के नीचे ईरानी चाय और बन मस्का का आनंद लेते हैं, जहां कई बार कलाकार भी किताबों की दुकान के पास मिलते हैं।',
+            'सौ से कम सीटों वाले इस हॉल में हर कोने से दृश्य साफ दिखता है, हालांकि दूसरी और तीसरी कतार से संवाद और रोशनी का असर सबसे करीब से महसूस होता है।',
+          ],
+          imageUrl: '/src/assets/images/blog_theatre_courtyard_1797074065449.jpg',
         },
       ],
     },
     footer: {
-      tagline: 'लाइव कार्यक्रम खोजें, एक से अधिक टिकट बुक करें और सीट उपलब्धता तुरंत देखें।',
+      tagline: 'भारत भर में संगीत, खेल, सम्मेलन और थियेटर कार्यक्रम।',
       exploreHeading: 'एक्सप्लोर करें',
       supportHeading: 'सहायता और नीतियां',
       eventButton: 'कार्यक्रम',
@@ -952,17 +1043,17 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
         {
           title: '01. आगामी कार्यक्रम खोजें और फ़िल्टर करें',
           detail:
-            'अपनी पसंद का शो खोजने के लिए खोज बॉक्स, श्रेणी टैब, तारीख और मूल्य फ़िल्टर का उपयोग करें।',
+            'नाम, स्थान, श्रेणी, तारीख या बजट के अनुसार आगामी कार्यक्रम खोजें।',
         },
         {
-          title: '02. टिकट की संख्या चुनें',
+          title: '02. टिकट श्रेणी और संख्या चुनें',
           detail:
-            'कार्यक्रम खोलकर लाइव उपलब्ध सीटें देखें, 1 या अधिक टिकट चुनें और कुल राशि जांचें।',
+            'कार्यक्रम खोलकर सिल्वर, गोल्ड या VIP चुनें, टिकट संख्या तय करें और कुल बिल देखें।',
         },
         {
-          title: '03. बुकिंग की पुष्टि और प्रबंधन करें',
+          title: '03. अपना एंट्री QR पास पाएं',
           detail:
-            'तुरंत सीट आरक्षित करने के लिए बुक करें पर क्लिक करें। कार्यक्रम शुरू होने से पहले आप मेरी बुकिंग से रद्द भी कर सकते हैं।',
+            'पुष्ट बुकिंग तुरंत मेरी बुकिंग में एंट्री QR कोड और शो से पहले रद्द करने के विकल्प के साथ दिखती है।',
         },
       ],
       browseEventsNow: 'आगामी कार्यक्रम देखें',
@@ -975,10 +1066,10 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       ],
       privacyTitle: 'गोपनीयता नीति',
       privacyPoints: [
-        'स्टेजपास केवल लॉग इन और टिकट बुकिंग के लिए आवश्यक विवरण (नाम, ईमेल और भूमिका) सहेजता है।',
-        'पासवर्ड कभी भी सादे टेक्स्ट में नहीं रखे जाते; उन्हें सर्वर पर सुरक्षित रूप से हैश किया जाता है।',
-        'आपका बुकिंग इतिहास केवल आपके प्रमाणित खाते और कार्यक्रम एडमिन को दिखाई देता है।',
-        'कोई भी संवेदनशील सर्वर कुंजी या क्रेडेंशियल ब्राउज़र या फ्रंटएंड कोड में संग्रहीत नहीं किया जाता है।',
+        'टिकट जारी करने और प्रवेश सत्यापन के लिए आपका नाम, ईमेल और बुकिंग विवरण सहेजा जाता है।',
+        'आपकी जानकारी का उपयोग केवल बुकिंग पुष्टि, एंट्री QR पास और सहायता के लिए किया जाता है।',
+        'स्टेजपास दर्शकों की संपर्क जानकारी किसी तीसरे पक्ष या विज्ञापनदाता को नहीं बेचता।',
+        'खाता बंद करने या बुकिंग रिकॉर्ड हटाने के लिए support@stagepass.in पर संपर्क करें।',
       ],
       reviewTitle: 'समीक्षा लिखें',
       reviewSubtitle: 'स्टेजपास पर टिकट बुकिंग और कार्यक्रम अनुभव के बारे में अपनी राय साझा करें।',
@@ -988,9 +1079,10 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       reviewCommentPlaceholder: 'बताएं कि आपको क्या अच्छा लगा या हम क्या बेहतर कर सकते हैं...',
       reviewSubmitButton: 'समीक्षा सबमिट करें',
       reviewErrorEmpty: 'कृपया सबमिट करने से पहले अपनी समीक्षा लिखें।',
-      reviewSuccessToast: 'धन्यवाद! आपकी समीक्षा सफलतापूर्वक दर्ज हो गई है।',
+      reviewSuccessToast: 'धन्यवाद! आपकी समीक्षा सहेज ली गई है।',
       reviewSubmittedHeading: 'आपकी समीक्षा के लिए धन्यवाद!',
-      reviewSubmittedBody: 'आपकी प्रतिक्रिया हमें सेवा को और बेहतर बनाने में मदद करती है।',
+      reviewSubmittedBody: 'आपकी समीक्षा नीचे सहेजी गई है।',
+      recentReviewsHeading: 'आपकी हाल की समीक्षाएं',
     },
     errors: {
       NAME_REQUIRED: 'पूरा नाम आवश्यक है।',

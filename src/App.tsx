@@ -17,8 +17,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { user, authReady } = useAuth();
   if (!authReady) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="w-10 h-10 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+      <main className="min-h-screen flex items-center justify-center bg-[#F1F5F9]">
+        <div className="w-10 h-10 rounded-full border-2 border-blue-700 border-t-transparent animate-spin" />
       </main>
     );
   }
@@ -74,7 +74,7 @@ function AppRoutes() {
     !location.pathname.startsWith('/admin');
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F1F5F9] text-slate-900">
       <TopBar onNotify={handleNotify} />
       <div className="flex-1">
         <Routes>

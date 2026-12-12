@@ -27,20 +27,30 @@ describe('User Event Discovery, Multi-Ticket Booking & Cancellation (Frontend TD
     await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
     expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
-    expect(await screen.findByText('Arijit & Symphony Acoustic Night')).toBeInTheDocument();
+    expect(await screen.findByText('Monsoon Strings & Acoustic Evening')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /open in google maps: jio world garden, mumbai/i }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=Jio%20World%20Garden%2C%20Mumbai',
+    );
 
     // Filter by category Sports
     await user.click(screen.getByRole('button', { name: /^sports$/i }));
-    expect(screen.getByText('Capital Premier Night Derby')).toBeInTheDocument();
-    expect(screen.queryByText('Arijit & Symphony Acoustic Night')).not.toBeInTheDocument();
+    expect(screen.getByText('North Zone Night Football Cup')).toBeInTheDocument();
+    expect(screen.queryByText('Monsoon Strings & Acoustic Evening')).not.toBeInTheDocument();
 
-    // Reset filter and open Arijit event
+    // Reset filter and open Monsoon Strings event
     await user.click(screen.getByRole('button', { name: /^all$/i }));
-    await user.click(screen.getByRole('link', { name: /arijit & symphony acoustic night/i }));
+    await user.click(screen.getByRole('link', { name: /monsoon strings & acoustic evening/i }));
 
     expect(
-      await screen.findByRole('heading', { name: /arijit & symphony acoustic night/i }),
+      await screen.findByRole('heading', { name: /monsoon strings & acoustic evening/i }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open in google maps/i })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=Jio%20World%20Garden%2C%20Mumbai',
+    );
 
     // Increase ticket count to 3
     const increaseTicketsBtn = screen.getByRole('button', { name: /increase tickets/i });
@@ -50,13 +60,22 @@ describe('User Event Discovery, Multi-Ticket Booking & Cancellation (Frontend TD
     expect(screen.getByTestId('ticket-quantity')).toHaveTextContent('3');
     await user.click(screen.getByRole('button', { name: /book 3 tickets/i }));
 
-    // Navigates to My Bookings with confirmed booking
+    // Navigates to My Bookings with confirmed booking and Google Maps link
     expect(await screen.findByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
-    expect(await screen.findByText('Arijit & Symphony Acoustic Night')).toBeInTheDocument();
+    expect(await screen.findByText('Monsoon Strings & Acoustic Evening')).toBeInTheDocument();
     expect(screen.getByText(/3 tickets/i)).toBeInTheDocument();
 
-    // Cancel booking before event start
     const bookingCard = screen.getByTestId('booking-item');
+    expect(
+      within(bookingCard).getByRole('link', {
+        name: /open in google maps: jio world garden, mumbai/i,
+      }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=Jio%20World%20Garden%2C%20Mumbai',
+    );
+
+    // Cancel booking before event start
     await user.click(within(bookingCard).getByRole('button', { name: /cancel booking/i }));
 
     expect(await within(bookingCard).findByText(/cancelled/i)).toBeInTheDocument();

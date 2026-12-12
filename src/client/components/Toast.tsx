@@ -22,23 +22,23 @@ export function Toast({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-5 right-5 z-50 max-w-sm flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg ${
+      className={`fixed bottom-5 right-5 z-50 max-w-sm flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg text-white ${
         isSuccess
-          ? 'bg-emerald-950 text-emerald-50 border-emerald-700'
-          : 'bg-red-950 text-red-50 border-red-700'
+          ? 'bg-emerald-700 border-emerald-800'
+          : 'bg-red-700 border-red-800'
       }`}
     >
       {isSuccess ? (
-        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+        <CheckCircle2 className="w-4 h-4 text-white shrink-0" aria-hidden="true" />
       ) : (
-        <AlertCircle className="w-4 h-4 text-red-400 shrink-0" aria-hidden="true" />
+        <AlertCircle className="w-4 h-4 text-white shrink-0" aria-hidden="true" />
       )}
-      <span className="text-xs font-medium leading-snug">{toast.text}</span>
+      <span className="text-xs font-semibold leading-snug">{toast.text}</span>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss"
-        className="p-1 rounded-md hover:bg-white/10 shrink-0"
+        className="p-1 rounded-md hover:bg-slate-900/30 shrink-0 cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>

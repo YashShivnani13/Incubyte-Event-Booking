@@ -74,10 +74,10 @@ export function createInMemoryApiClient(): IApiClient {
   const seedEvents: Required<CreateEventInput>[] = [
     {
       eventCode: 'MUM-CON-101',
-      title: 'Arijit & Symphony Acoustic Night',
+      title: 'Monsoon Strings & Acoustic Evening',
       venue: 'Jio World Garden, Mumbai',
       category: 'concert',
-      description: 'An open-air acoustic evening featuring live orchestral strings.',
+      description: 'Two-hour open-air acoustic set featuring Hindustani folk fusion and strings.',
       imageUrl: DEFAULT_CATEGORY_IMAGES.concert,
       dateTimeIso: daysAheadIso(6),
       ticketPricePaise: 249900,
@@ -85,10 +85,10 @@ export function createInMemoryApiClient(): IApiClient {
     },
     {
       eventCode: 'DEL-SPT-303',
-      title: 'Capital Premier Night Derby',
+      title: 'North Zone Night Football Cup',
       venue: 'Jawaharlal Nehru Stadium, New Delhi',
       category: 'sports',
-      description: 'Floodlit knockout stadium fixture.',
+      description: 'Ninety-minute knockout football fixture under floodlights.',
       imageUrl: DEFAULT_CATEGORY_IMAGES.sports,
       dateTimeIso: daysAheadIso(15),
       ticketPricePaise: 99900,

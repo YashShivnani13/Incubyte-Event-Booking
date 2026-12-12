@@ -33,3 +33,9 @@ export function formatEventTime(iso: string, locale: 'en' | 'hi'): string {
     hour12: true,
   }).format(date);
 }
+
+export function buildGoogleMapsUrl(location: string): string {
+  const trimmed = location.trim();
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+}
+

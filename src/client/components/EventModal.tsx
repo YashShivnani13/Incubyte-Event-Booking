@@ -104,12 +104,12 @@ export function EventModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="event-modal-heading"
     >
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl p-6 space-y-5 my-8">
+      <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-xl p-6 space-y-5 my-8 shadow-xl">
         <div className="flex items-center justify-between gap-4">
           <h2 id="event-modal-heading" className="font-display text-xl font-bold text-slate-900">
             {isEditing ? t.admin.modalEditTitle : t.admin.modalCreateTitle}
@@ -118,7 +118,7 @@ export function EventModal({
             type="button"
             onClick={onClose}
             aria-label={t.admin.cancel}
-            className="w-10 h-10 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+            className="w-10 h-10 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -127,7 +127,7 @@ export function EventModal({
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="evt-code" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="evt-code" className="block text-xs font-semibold text-slate-800 mb-1">
                 {t.admin.fieldCode}
               </label>
               <input
@@ -137,14 +137,14 @@ export function EventModal({
                 value={eventCode}
                 onChange={(e) => setEventCode(e.target.value)}
                 placeholder="MUM-2026"
-                className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
               />
             </div>
 
             <div>
               <label
                 htmlFor="evt-category"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-semibold text-slate-800 mb-1"
               >
                 {t.admin.fieldCategory}
               </label>
@@ -152,7 +152,7 @@ export function EventModal({
                 id="evt-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as EventCategory)}
-                className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
               >
                 <option value="concert">{t.categories.concert}</option>
                 <option value="conference">{t.categories.conference}</option>
@@ -163,7 +163,7 @@ export function EventModal({
           </div>
 
           <div>
-            <label htmlFor="evt-title" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="evt-title" className="block text-xs font-semibold text-slate-800 mb-1">
               {t.admin.fieldTitle}
             </label>
             <input
@@ -172,12 +172,12 @@ export function EventModal({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+              className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
             />
           </div>
 
           <div>
-            <label htmlFor="evt-venue" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="evt-venue" className="block text-xs font-semibold text-slate-800 mb-1">
               {t.admin.fieldVenue}
             </label>
             <input
@@ -186,13 +186,13 @@ export function EventModal({
               required
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
-              className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+              className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="evt-date" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="evt-date" className="block text-xs font-semibold text-slate-800 mb-1">
                 {t.admin.fieldDate}
               </label>
               <input
@@ -201,12 +201,12 @@ export function EventModal({
                 required
                 value={dateTimeLocal}
                 onChange={(e) => setDateTimeLocal(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
               />
             </div>
 
             <div>
-              <label htmlFor="evt-price" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="evt-price" className="block text-xs font-semibold text-slate-800 mb-1">
                 {t.admin.fieldPriceInr}
               </label>
               <input
@@ -217,13 +217,13 @@ export function EventModal({
                 required
                 value={priceInr}
                 onChange={(e) => setPriceInr(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
               />
             </div>
 
             {!isEditing && (
               <div>
-                <label htmlFor="evt-seats" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="evt-seats" className="block text-xs font-semibold text-slate-800 mb-1">
                   {t.admin.fieldTotalSeats}
                 </label>
                 <input
@@ -233,14 +233,14 @@ export function EventModal({
                   required
                   value={totalSeats}
                   onChange={(e) => setTotalSeats(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
                 />
               </div>
             )}
           </div>
 
           <div>
-            <label htmlFor="evt-desc" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="evt-desc" className="block text-xs font-semibold text-slate-800 mb-1">
               {t.admin.fieldDescription}
             </label>
             <textarea
@@ -249,12 +249,12 @@ export function EventModal({
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
             />
           </div>
 
           <div>
-            <label htmlFor="evt-image" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="evt-image" className="block text-xs font-semibold text-slate-800 mb-1">
               {t.admin.fieldImageUrl}
             </label>
             <input
@@ -263,14 +263,14 @@ export function EventModal({
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+              className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
             />
           </div>
 
           {error && (
             <p
               role="alert"
-              className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
+              className="text-xs font-medium text-white bg-red-600 border border-red-700 rounded-lg px-3.5 py-2.5"
             >
               {error}
             </p>
@@ -280,14 +280,14 @@ export function EventModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg min-h-[42px]"
+              className="px-4 py-2 text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg min-h-[42px] cursor-pointer"
             >
               {t.admin.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg min-h-[42px]"
+              className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[42px] cursor-pointer"
             >
               {saving ? t.admin.saving : isEditing ? t.admin.saveChanges : t.admin.publishEvent}
             </button>

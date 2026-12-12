@@ -60,11 +60,11 @@ async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Pr
     const initialEvents = [
       {
         eventCode: 'MUM-CON-101',
-        title: 'Arijit & Symphony Acoustic Night',
+        title: 'Monsoon Strings & Acoustic Evening',
         venue: 'Jio World Garden, Mumbai',
         category: 'concert' as const,
         description:
-          'An open-air acoustic evening featuring live orchestral strings, curated folk fusion, and surround sound staging.',
+          'Two-hour open-air acoustic set featuring Hindustani folk fusion, acoustic guitars, and a six-piece string section. Gates open at 6:15 PM.',
         imageUrl: DEFAULT_CATEGORY_IMAGES.concert,
         dateTimeIso: daysAheadIso(6, 19),
         ticketPricePaise: 249900,
@@ -76,7 +76,7 @@ async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Pr
         venue: 'KTPO Convention Centre, Bengaluru',
         category: 'conference' as const,
         description:
-          'Full-day engineering conference covering distributed architectures, reliability engineering, and practical security.',
+          'Single-day engineering summit with 12 practitioner talks on distributed storage, database reliability, and production security. Lunch included.',
         imageUrl: DEFAULT_CATEGORY_IMAGES.conference,
         dateTimeIso: daysAheadIso(11, 10),
         ticketPricePaise: 179900,
@@ -84,11 +84,11 @@ async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Pr
       },
       {
         eventCode: 'DEL-SPT-303',
-        title: 'Capital Premier Night Derby',
+        title: 'North Zone Night Football Cup',
         venue: 'Jawaharlal Nehru Stadium, New Delhi',
         category: 'sports' as const,
         description:
-          'Floodlit knockout stadium fixture with family gallery seating, pre-match fan zone, and live halftime showcase.',
+          'Ninety-minute knockout football fixture under floodlights. East and West stands open 90 minutes before kick-off.',
         imageUrl: DEFAULT_CATEGORY_IMAGES.sports,
         dateTimeIso: daysAheadIso(15, 18),
         ticketPricePaise: 99900,
@@ -96,11 +96,11 @@ async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Pr
       },
       {
         eventCode: 'MUM-TH-404',
-        title: 'Shadows at Prithvi Stage',
+        title: 'Doosra Parda (Two-Act Play)',
         venue: 'Prithvi Theatre, Juhu, Mumbai',
         category: 'theatre' as const,
         description:
-          'A contemporary two-act Hindi & English stage drama exploring memory, music, and urban storytelling.',
+          'A 100-minute Hindi and English drama set inside a family bookshop in Dadar. Doors close sharply at curtain rise with no late seating.',
         imageUrl: DEFAULT_CATEGORY_IMAGES.theatre,
         dateTimeIso: daysAheadIso(20, 20),
         ticketPricePaise: 79900,

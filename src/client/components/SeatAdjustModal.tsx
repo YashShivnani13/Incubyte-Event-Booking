@@ -44,12 +44,12 @@ export function SeatAdjustModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="seat-modal-heading"
     >
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 space-y-5">
+      <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-md p-6 space-y-5 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="seat-modal-heading" className="font-display text-lg font-bold text-slate-900">
@@ -61,25 +61,25 @@ export function SeatAdjustModal({
             type="button"
             onClick={onClose}
             aria-label={t.admin.cancel}
-            className="w-10 h-10 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+            className="w-10 h-10 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 tabular-nums">
+        <p className="text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 tabular-nums">
           {t.admin.seatModalSubtitle(event.seatsAvailable, event.totalSeats)}
         </p>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-lg">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-white border border-slate-300 rounded-lg">
             <button
               type="button"
               onClick={() => setDirection('increase')}
-              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1.5 transition-colors ${
+              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 direction === 'increase'
-                  ? 'bg-white text-emerald-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-emerald-700 text-white'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
@@ -88,10 +88,10 @@ export function SeatAdjustModal({
             <button
               type="button"
               onClick={() => setDirection('decrease')}
-              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1.5 transition-colors ${
+              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 direction === 'decrease'
-                  ? 'bg-white text-amber-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-amber-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <Minus className="w-4 h-4" aria-hidden="true" />
@@ -100,7 +100,7 @@ export function SeatAdjustModal({
           </div>
 
           <div>
-            <label htmlFor="seat-delta-input" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="seat-delta-input" className="block text-xs font-semibold text-slate-800 mb-1">
               {t.admin.seatChangeLabel}
             </label>
             <input
@@ -111,14 +111,14 @@ export function SeatAdjustModal({
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600"
+              className="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
             />
           </div>
 
           {error && (
             <p
               role="alert"
-              className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
+              className="text-xs font-medium text-white bg-red-600 border border-red-700 rounded-lg px-3.5 py-2.5"
             >
               {error}
             </p>
@@ -128,14 +128,14 @@ export function SeatAdjustModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg min-h-[42px]"
+              className="px-4 py-2 text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg min-h-[42px] cursor-pointer"
             >
               {t.admin.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg min-h-[42px]"
+              className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[42px] cursor-pointer"
             >
               {saving ? t.admin.saving : t.admin.applySeatChange}
             </button>

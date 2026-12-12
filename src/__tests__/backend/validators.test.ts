@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ValidationError,
+  buildGoogleMapsUrl,
   formatInr,
   normalizeEventCode,
   rupeesToPaise,
@@ -66,4 +67,11 @@ describe('Shared Validators & Formatters (TDD)', () => {
     expect(formatInr(149950)).toBe('₹1,499.50');
     expect(formatInr(0)).toBe('₹0');
   });
+
+  it('builds encoded Google Maps search URLs for event venues', () => {
+    expect(buildGoogleMapsUrl(' Jio World Garden, Mumbai ')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Jio%20World%20Garden%2C%20Mumbai',
+    );
+  });
 });
+

@@ -75,11 +75,11 @@ describe('Settings Modal, Tiered Ticket Bill & Entry QR Pass (Frontend TDD)', ()
     await user.type(screen.getByLabelText(/^password$/i), 'User@123');
     await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
-    expect(await screen.findByText('Arijit & Symphony Acoustic Night')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: /arijit & symphony acoustic night/i }));
+    expect(await screen.findByText('Monsoon Strings & Acoustic Evening')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /monsoon strings & acoustic evening/i }));
 
     expect(
-      await screen.findByRole('heading', { name: /arijit & symphony acoustic night/i }),
+      await screen.findByRole('heading', { name: /monsoon strings & acoustic evening/i }),
     ).toBeInTheDocument();
 
     // Base ticket is ₹2,499; selecting VIP (2.2x) sets unit price to ₹5,497.80, 2 tickets => ₹10,995.60
@@ -98,14 +98,14 @@ describe('Settings Modal, Tiered Ticket Bill & Entry QR Pass (Frontend TDD)', ()
     const card = await screen.findByTestId('booking-item');
     expect(within(card).getByText(/vip lounge/i)).toBeInTheDocument();
     expect(
-      within(card).getByRole('img', { name: /digital entry pass - arijit/i }),
+      within(card).getByRole('img', { name: /digital entry pass - monsoon strings/i }),
     ).toBeInTheDocument();
 
     // Clicking Entry QR opens enlarged pass dialog
     await user.click(within(card).getByRole('button', { name: /^entry qr$/i }));
     const qrDialog = await screen.findByRole('dialog', { name: /digital entry pass/i });
     expect(
-      within(qrDialog).getByRole('img', { name: /digital entry pass - arijit/i }),
+      within(qrDialog).getByRole('img', { name: /digital entry pass - monsoon strings/i }),
     ).toBeInTheDocument();
     await user.click(within(qrDialog).getAllByRole('button', { name: /close pass/i })[0]!);
     expect(screen.queryByRole('dialog', { name: /digital entry pass/i })).not.toBeInTheDocument();

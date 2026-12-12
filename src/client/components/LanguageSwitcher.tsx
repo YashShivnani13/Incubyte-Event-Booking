@@ -9,20 +9,22 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
       aria-label="Language"
       className={`inline-flex items-center p-1 rounded-lg border shrink-0 ${
         dark
-          ? 'bg-white/10 border-white/15'
-          : 'bg-slate-100 border-slate-200'
+          ? 'bg-slate-900 border-slate-700'
+          : 'bg-white border-slate-300'
       }`}
     >
       <button
         type="button"
         onClick={() => setLang('en')}
         aria-pressed={lang === 'en'}
-        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[32px] ${
+        className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[32px] cursor-pointer ${
           lang === 'en'
-            ? 'bg-white text-slate-900 shadow-sm'
+            ? dark
+              ? 'bg-blue-700 text-white'
+              : 'bg-slate-900 text-white'
             : dark
-              ? 'text-slate-200 hover:text-white'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'text-slate-300 hover:text-white'
+              : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
         }`}
       >
         {t.languageNameEn}
@@ -31,12 +33,14 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
         type="button"
         onClick={() => setLang('hi')}
         aria-pressed={lang === 'hi'}
-        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[32px] ${
+        className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[32px] cursor-pointer ${
           lang === 'hi'
-            ? 'bg-white text-slate-900 shadow-sm'
+            ? dark
+              ? 'bg-blue-700 text-white'
+              : 'bg-slate-900 text-white'
             : dark
-              ? 'text-slate-200 hover:text-white'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'text-slate-300 hover:text-white'
+              : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
         }`}
       >
         {t.languageNameHi}

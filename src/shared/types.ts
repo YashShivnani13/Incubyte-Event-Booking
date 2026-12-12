@@ -111,8 +111,9 @@ export interface AdminDashboardOverview {
 }
 
 export const DEFAULT_CATEGORY_IMAGES: Record<EventCategory, string> = {
-  concert: '/src/assets/images/event_concert_live_1797013786310.jpg',
-  conference: '/src/assets/images/event_tech_conference_1797013787825.jpg',
-  sports: '/src/assets/images/event_sports_stadium_1797013788028.jpg',
-  theatre: '/src/assets/images/event_theatre_stage_1797013788066.jpg',
+  concert: '/src/assets/images/concert_mumbai_garden_1797074065550.jpg',
+  conference: '/src/assets/images/conference_bengaluru_hall_1797074064900.jpg',
+  sports: '/src/assets/images/stadium_delhi_match_1797074065263.jpg',
+  theatre: '/src/assets/images/theatre_prithvi_stage_1797074064723.jpg',
 };
+

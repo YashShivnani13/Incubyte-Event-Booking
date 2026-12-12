@@ -53,50 +53,44 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
     >
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+      <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200">
-          <div>
-            <h2 id="settings-modal-title" className="font-display text-lg font-semibold text-slate-900">
-              {t.settings.title}
-            </h2>
-            <p className="text-xs text-slate-600 mt-0.5">{t.settings.subtitle}</p>
-          </div>
+          <h2 id="settings-modal-title" className="font-display text-lg font-bold text-slate-900">
+            {t.settings.title}
+          </h2>
           <button
             type="button"
             aria-label={t.settings.close}
             onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 shrink-0"
+            className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="p-6 space-y-6">
-          <section className="space-y-3 pb-5 border-b border-slate-100">
+          <section className="space-y-3 pb-5 border-b border-slate-200">
             <div className="flex items-center justify-between gap-4">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-                  <span>{t.settings.languageHeading}</span>
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">{t.settings.languageDescription}</p>
-              </div>
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                <Globe className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                <span>{t.settings.languageHeading}</span>
+              </h3>
               <LanguageSwitcher />
             </div>
           </section>
 
-          <section className="space-y-4 pb-5 border-b border-slate-100">
+          <section className="space-y-4 pb-5 border-b border-slate-200">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                <UserCheck className="w-4 h-4 text-blue-700" aria-hidden="true" />
                 <span>{t.settings.profileHeading}</span>
               </h3>
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-xs font-semibold text-slate-700">
                 {t.settings.roleLabel}: {user.role === 'admin' ? t.settings.roleAdmin : t.settings.roleUser}
               </span>
             </div>
@@ -105,7 +99,7 @@ export function SettingsModal({
               <div>
                 <label
                   htmlFor="settings-display-name"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-semibold text-slate-800 mb-1"
                 >
                   {t.settings.displayNameLabel}
                 </label>
@@ -115,14 +109,14 @@ export function SettingsModal({
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="settings-email"
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-semibold text-slate-800 mb-1"
                 >
                   {t.settings.emailLabel}
                 </label>
@@ -133,15 +127,15 @@ export function SettingsModal({
                   readOnly
                   disabled
                   aria-readonly="true"
-                  className="w-full px-3.5 py-2 text-sm bg-slate-100 text-slate-500 border border-slate-200 rounded-lg cursor-not-allowed"
+                  className="w-full px-3.5 py-2 text-sm bg-slate-200 text-slate-700 border border-slate-300 rounded-lg cursor-not-allowed"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">{t.settings.emailLockedHint}</p>
+                <p className="text-[11px] text-slate-600 mt-1">{t.settings.emailLockedHint}</p>
               </div>
 
               {error && (
                 <p
                   role="alert"
-                  className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
+                  className="text-xs font-medium text-white bg-red-600 border border-red-700 rounded-lg px-3.5 py-2.5"
                 >
                   {error}
                 </p>
@@ -151,14 +145,14 @@ export function SettingsModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg min-h-[40px]"
+                  className="px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg min-h-[40px] cursor-pointer"
                 >
                   {t.settings.close}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg min-h-[40px]"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[40px] cursor-pointer"
                 >
                   {saving ? t.settings.savingProfile : t.settings.saveProfile}
                 </button>
@@ -167,17 +161,14 @@ export function SettingsModal({
           </section>
 
           <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">{t.settings.sessionHeading}</h3>
-              <p className="text-xs text-slate-500 mt-0.5">{t.settings.sessionDescription}</p>
-            </div>
+            <h3 className="text-sm font-semibold text-slate-900">{t.settings.sessionHeading}</h3>
             <button
               type="button"
               onClick={() => {
                 onClose();
                 void logout();
               }}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg min-h-[40px] whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg min-h-[40px] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.settings.signOutButton}</span>
