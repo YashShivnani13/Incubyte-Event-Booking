@@ -33,7 +33,7 @@ import type {
 } from '../../shared/types.ts';
 import {
   buildEntryQrPayload,
-  calculateTicketBill,
+  calculateEventTierBill,
   validateTicketTier,
 } from '../../shared/validators.ts';
 import type { ServerConfig } from '../config/env.ts';
@@ -82,24 +82,32 @@ export class FirestoreStore implements IAppStore {
   }
 
   async createUser(params: {
+    uid?: string;
     email: string;
     displayName: string;
     role: UserRole;
-    passwordHash: string;
+    passwordHash?: string;
   }): Promise<StoredUserRecord> {
     const cleanEmail = params.email.trim().toLowerCase();
     const existing = await this.getUserByEmail(cleanEmail);
     if (existing) {
       throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
     }
+    const requestedUid = params.uid?.trim();
+    if (requestedUid) {
+      const existingById = await this.getUserById(requestedUid);
+      if (existingById) {
+        throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+      }
+    }
 
     const now = new Date().toISOString();
     const record: StoredUserRecord = {
-      uid: `usr_${crypto.randomUUID()}`,
+      uid: requestedUid || `usr_${crypto.randomUUID()}`,
       email: cleanEmail,
       displayName: params.displayName.trim(),
       role: params.role,
-      passwordHash: params.passwordHash,
+      passwordHash: params.passwordHash ?? '',
       createdAtIso: now,
       updatedAtIso: now,
     };
@@ -119,6 +127,23 @@ export class FirestoreStore implements IAppStore {
     const updated: StoredUserRecord = {
       ...existing,
       displayName: params.displayName.trim(),
+      updatedAtIso: new Date().toISOString(),
+    };
+    await setDoc(doc(this.db, 'users', uid), updated);
+    return updated;
+  }
+
+  async promoteUserToAdmin(uid: string): Promise<StoredUserRecord> {
+    const existing = await this.getUserById(uid);
+    if (!existing) {
+      throw new NotFoundError('User account not found.', 'UNAUTHORIZED');
+    }
+    if (existing.role === 'admin') {
+      return existing;
+    }
+    const updated: StoredUserRecord = {
+      ...existing,
+      role: 'admin',
       updatedAtIso: new Date().toISOString(),
     };
     await setDoc(doc(this.db, 'users', uid), updated);
@@ -159,11 +184,15 @@ export class FirestoreStore implements IAppStore {
         eventCode: input.eventCode,
         title: input.title,
         venue: input.venue,
+        googleMapsUrl: input.googleMapsUrl,
+        stageLineup: input.stageLineup ?? '',
+        venueAbout: input.venueAbout ?? '',
         category: input.category,
         description: input.description,
         imageUrl: input.imageUrl,
         dateTimeIso: input.dateTimeIso,
         ticketPricePaise: input.ticketPricePaise,
+        ticketTiers: input.ticketTiers,
         totalSeats: input.totalSeats,
         seatsAvailable: input.totalSeats,
         createdBy,
@@ -278,11 +307,25 @@ export class FirestoreStore implements IAppStore {
       .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso));
   }
 
+  async listBookingsByEvent(eventId: string): Promise<BookingRecord[]> {
+    const snap = await getDocs(
+      query(collection(this.db, 'bookings'), where('eventId', '==', eventId), limit(200)),
+    );
+    return snap.docs
+      .map((item) => item.data() as BookingRecord)
+      .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso));
+  }
+
   async listAllBookings(): Promise<BookingRecord[]> {
     const snap = await getDocs(
       query(collection(this.db, 'bookings'), orderBy('createdAtIso', 'desc'), limit(200)),
     );
     return snap.docs.map((item) => item.data() as BookingRecord);
+  }
+
+  async getBookingById(bookingId: string): Promise<BookingRecord | null> {
+    const snap = await getDoc(doc(this.db, 'bookings', bookingId));
+    return snap.exists() ? (snap.data() as BookingRecord) : null;
   }
 
   async createBookingAtomic(
@@ -298,7 +341,7 @@ export class FirestoreStore implements IAppStore {
       );
     }
 
-    const tier = validateTicketTier(tierRaw);
+    const tierId = validateTicketTier(tierRaw);
     const eventRef = doc(this.db, 'events', eventId);
     const bookingId = `bkg_${crypto.randomUUID()}`;
     const bookingRef = doc(this.db, 'bookings', bookingId);
@@ -317,7 +360,7 @@ export class FirestoreStore implements IAppStore {
         throw new ValidationError('Requested tickets exceed available seats.', 'INSUFFICIENT_SEATS');
       }
 
-      const bill = calculateTicketBill(evt.ticketPricePaise, tier, tickets);
+      const bill = calculateEventTierBill(evt, tierId, tickets);
       const now = new Date().toISOString();
       const updatedEvent: EventRecord = {
         ...evt,
@@ -333,10 +376,12 @@ export class FirestoreStore implements IAppStore {
         eventCode: evt.eventCode,
         eventTitle: evt.title,
         eventVenue: evt.venue,
+        ...(evt.googleMapsUrl ? { eventGoogleMapsUrl: evt.googleMapsUrl } : {}),
         eventCategory: evt.category,
         eventDateTimeIso: evt.dateTimeIso,
         tickets,
         tier: bill.tier,
+        tierName: bill.tierName,
         unitPricePaise: bill.unitPricePaise,
         subtotalPaise: bill.subtotalPaise,
         convenienceFeePaise: bill.convenienceFeePaise,
@@ -351,6 +396,8 @@ export class FirestoreStore implements IAppStore {
         status: 'confirmed',
         createdAtIso: now,
         cancelledAtIso: null,
+        checkedInAtIso: null,
+        checkedInBy: null,
       };
 
       tx.set(eventRef, updatedEvent);
@@ -406,6 +453,30 @@ export class FirestoreStore implements IAppStore {
       };
       tx.set(bookingRef, updatedBooking);
       return updatedBooking;
+    });
+  }
+
+  async markBookingCheckedIn(bookingId: string, adminUid: string): Promise<BookingRecord> {
+    const bookingRef = doc(this.db, 'bookings', bookingId);
+    return runTransaction(this.db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) {
+        throw new NotFoundError('Booking not found.', 'BOOKING_NOT_FOUND');
+      }
+      const booking = snap.data() as BookingRecord;
+      if (booking.status === 'cancelled') {
+        throw new ConflictError('Cannot check in a cancelled booking.', 'ALREADY_CANCELLED');
+      }
+      if (booking.checkedInAtIso) {
+        return booking;
+      }
+      const updated: BookingRecord = {
+        ...booking,
+        checkedInAtIso: new Date().toISOString(),
+        checkedInBy: adminUid,
+      };
+      tx.set(bookingRef, updated);
+      return updated;
     });
   }
 }

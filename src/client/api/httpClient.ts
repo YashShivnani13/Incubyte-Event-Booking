@@ -5,6 +5,7 @@ import type {
   EventRecord,
   EventSearchFilters,
   PublicUser,
+  QrVerificationResult,
   TicketTier,
   UpdateEventInput,
 } from '../../shared/types.ts';
@@ -177,6 +178,20 @@ export class HttpApiClient implements IApiClient {
   async listMyBookings(): Promise<BookingRecord[]> {
     const data = await requestJson<{ bookings: BookingRecord[] }>('/api/bookings/me');
     return data.bookings;
+  }
+
+  async listEventBookings(eventId: string): Promise<BookingRecord[]> {
+    const data = await requestJson<{ bookings: BookingRecord[] }>(
+      `/api/events/${encodeURIComponent(eventId)}/bookings`,
+    );
+    return data.bookings;
+  }
+
+  async verifyEntryQr(payload: string, markCheckedIn = false): Promise<QrVerificationResult> {
+    return requestJson<QrVerificationResult>('/api/bookings/verify-qr', {
+      method: 'POST',
+      body: JSON.stringify({ payload, markCheckedIn }),
+    });
   }
 
   async cancelBooking(bookingId: string): Promise<BookingRecord> {

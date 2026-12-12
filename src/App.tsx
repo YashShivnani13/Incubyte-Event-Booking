@@ -8,6 +8,7 @@ import { TopBar } from './client/components/TopBar.tsx';
 import { AuthProvider, useAuth } from './client/context/AuthContext.tsx';
 import { LanguageProvider } from './client/i18n/LanguageContext.tsx';
 import { AdminDashboardPage } from './client/pages/AdminDashboardPage.tsx';
+import { AdminScannerPage } from './client/pages/AdminScannerPage.tsx';
 import { AuthPage } from './client/pages/AuthPage.tsx';
 import { BookingsPage } from './client/pages/BookingsPage.tsx';
 import { EventDetailPage } from './client/pages/EventDetailPage.tsx';
@@ -17,7 +18,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { user, authReady } = useAuth();
   if (!authReady) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#F1F5F9]">
+      <main className="min-h-screen flex items-center justify-center stagepass-doodle-bg">
         <div className="w-10 h-10 rounded-full border-2 border-blue-700 border-t-transparent animate-spin" />
       </main>
     );
@@ -38,6 +39,20 @@ function RequireAdmin({ children }: { children: ReactNode }) {
   }
   if (user.role !== 'admin') {
     return <Navigate to="/events" replace />;
+  }
+  return <>{children}</>;
+}
+
+function RequireAttendee({ children }: { children: ReactNode }) {
+  const { user, authReady } = useAuth();
+  if (!authReady) {
+    return null;
+  }
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+  if (user.role === 'admin') {
+    return <Navigate to="/scanner" replace />;
   }
   return <>{children}</>;
 }
@@ -71,10 +86,11 @@ function AppRoutes() {
   const showUserFooter =
     Boolean(user) &&
     location.pathname !== '/auth' &&
-    !location.pathname.startsWith('/admin');
+    !location.pathname.startsWith('/admin') &&
+    !location.pathname.startsWith('/scanner');
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F1F5F9] text-slate-900">
+    <div className="min-h-screen flex flex-col stagepass-doodle-bg text-slate-900">
       <TopBar onNotify={handleNotify} />
       <div className="flex-1">
         <Routes>
@@ -99,9 +115,17 @@ function AppRoutes() {
           <Route
             path="/bookings"
             element={
-              <RequireAuth>
+              <RequireAttendee>
                 <BookingsPage onNotify={handleNotify} />
-              </RequireAuth>
+              </RequireAttendee>
+            }
+          />
+          <Route
+            path="/scanner"
+            element={
+              <RequireAdmin>
+                <AdminScannerPage onNotify={handleNotify} />
+              </RequireAdmin>
             }
           />
           <Route

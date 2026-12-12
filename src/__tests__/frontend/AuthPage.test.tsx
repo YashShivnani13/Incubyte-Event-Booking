@@ -66,6 +66,18 @@ describe('AuthPage & Role Routing (Frontend TDD)', () => {
     expect(await screen.findByRole('heading', { name: /admin dashboard/i })).toBeInTheDocument();
   });
 
+  it('logs in yash@admin.com with matching password and routes straight to Admin Dashboard', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await screen.findByRole('heading', { name: /welcome back/i });
+    await user.type(screen.getByLabelText(/email address/i), 'yash@admin.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'yash@admin.com');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    expect(await screen.findByRole('heading', { name: /admin dashboard/i })).toBeInTheDocument();
+  });
+
   it('switches cleanly via the interactive curtain panel and inline footer links', async () => {
     const user = userEvent.setup();
     renderApp('/auth');

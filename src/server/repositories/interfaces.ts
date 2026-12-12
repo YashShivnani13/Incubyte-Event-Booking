@@ -13,12 +13,14 @@ export interface IUserStore {
   getUserById(uid: string): Promise<StoredUserRecord | null>;
   getUserByEmail(email: string): Promise<StoredUserRecord | null>;
   createUser(params: {
+    uid?: string;
     email: string;
     displayName: string;
     role: UserRole;
-    passwordHash: string;
+    passwordHash?: string;
   }): Promise<StoredUserRecord>;
   updateUserProfile(uid: string, params: { displayName: string }): Promise<StoredUserRecord>;
+  promoteUserToAdmin(uid: string): Promise<StoredUserRecord>;
   countUsers(): Promise<number>;
 }
 
@@ -33,7 +35,9 @@ export interface IEventStore {
 
 export interface IBookingStore {
   listBookingsByUser(userId: string): Promise<BookingRecord[]>;
+  listBookingsByEvent(eventId: string): Promise<BookingRecord[]>;
   listAllBookings(): Promise<BookingRecord[]>;
+  getBookingById(bookingId: string): Promise<BookingRecord | null>;
   createBookingAtomic(
     user: PublicUser,
     eventId: string,
@@ -41,6 +45,7 @@ export interface IBookingStore {
     tier?: TicketTier,
   ): Promise<BookingRecord>;
   cancelBookingAtomic(userId: string, bookingId: string): Promise<BookingRecord>;
+  markBookingCheckedIn(bookingId: string, adminUid: string): Promise<BookingRecord>;
 }
 
 export interface IAppStore extends IUserStore, IEventStore, IBookingStore {}

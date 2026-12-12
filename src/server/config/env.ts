@@ -61,8 +61,8 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     nodeEnv,
     sessionSecret,
     firebaseConfig,
-    initialAdminEmail: 'admin@stagepass.local',
-    initialAdminPassword: 'Admin@123',
-    initialAdminName: 'Stagepass Admin',
+    initialAdminEmail: 'yash@admin.com',
+    initialAdminPassword: 'yash@admin.com',
+    initialAdminName: 'Yash Admin',
   };
 }

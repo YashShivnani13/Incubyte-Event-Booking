@@ -44,15 +44,15 @@ export function SeatAdjustModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2.5 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="seat-modal-heading"
     >
-      <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-md p-6 space-y-5 shadow-xl">
-        <div className="flex items-start justify-between gap-4">
+      <div className="bg-white border border-slate-300 rounded-xl sm:rounded-2xl w-full max-w-md p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-xl">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="seat-modal-heading" className="font-display text-lg font-bold text-slate-900">
+            <h2 id="seat-modal-heading" className="font-display text-base sm:text-lg font-bold text-slate-900">
               {t.admin.seatModalTitle}
             </h2>
             <p className="text-xs text-slate-600 mt-1">{event.title}</p>

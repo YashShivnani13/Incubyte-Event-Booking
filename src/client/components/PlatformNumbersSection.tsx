@@ -25,13 +25,15 @@ export function PlatformNumbersSection() {
         <p className="text-xs font-medium text-slate-600">{t.platformNumbers.demoNote}</p>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
+      <div className="bg-slate-800 border border-slate-800 rounded-xl sm:rounded-2xl grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden">
         {stats.map((item) => (
-          <div key={item.label} className="px-6 py-6 space-y-1.5">
-            <div className="font-mono text-2xl sm:text-3xl font-bold text-white tabular-nums">
+          <div key={item.label} className="bg-slate-900 px-3.5 py-3.5 sm:px-6 sm:py-6 space-y-1 min-w-0">
+            <div className="font-mono text-xl sm:text-3xl font-bold text-white tabular-nums truncate">
               {item.value}
             </div>
-            <div className="text-xs sm:text-sm text-slate-300 font-medium">{item.label}</div>
+            <div className="text-xs sm:text-sm text-slate-300 font-medium leading-snug">
+              {item.label}
+            </div>
           </div>
         ))}
       </div>

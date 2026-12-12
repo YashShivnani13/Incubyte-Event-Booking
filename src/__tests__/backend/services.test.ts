@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  AppError,
   ConflictError,
   ForbiddenError,
   UnauthorizedError,
@@ -8,6 +9,10 @@ import {
 } from '../../shared/errors.ts';
 import { LocalJsonStore } from '../../server/repositories/LocalJsonStore.ts';
 import { AuthService } from '../../server/services/AuthService.ts';
+import {
+  FirebaseIdentityToolkitProvider,
+  type IFirebaseAuthProvider,
+} from '../../server/services/firebaseAuthProvider.ts';
 import { EventService } from '../../server/services/EventService.ts';
 import { BookingService } from '../../server/services/BookingService.ts';
 
@@ -87,6 +92,8 @@ describe('Backend Domain Services (TDD Red-Green-Refactor)', () => {
       venue: 'NCPA Mumbai',
       category: 'concert',
       description: 'Live acoustic evening by the sea.',
+      stageLineup: 'Ananya & Trio',
+      venueAbout: 'Harbourfront acoustic theatre.',
       dateTimeIso: futureIso(7),
       ticketPricePaise: 120000,
       totalSeats: 50,
@@ -94,6 +101,8 @@ describe('Backend Domain Services (TDD Red-Green-Refactor)', () => {
 
     expect(created.seatsAvailable).toBe(50);
     expect(created.totalSeats).toBe(50);
+    expect(created.stageLineup).toBe('Ananya & Trio');
+    expect(created.venueAbout).toBe('Harbourfront acoustic theatre.');
 
     // Increase seats by 30
     const increased = await eventService.adjustSeats(adminId, created.id, 30);
@@ -115,9 +124,12 @@ describe('Backend Domain Services (TDD Red-Green-Refactor)', () => {
     const updated = await eventService.updateEvent(adminId, created.id, {
       title: 'Indie Monsoon Concert Finale',
       ticketPricePaise: 149900,
+      stageLineup: 'Ananya & Guests',
     });
     expect(updated.title).toBe('Indie Monsoon Concert Finale');
     expect(updated.ticketPricePaise).toBe(149900);
+    expect(updated.stageLineup).toBe('Ananya & Guests');
+    expect(updated.venueAbout).toBe('Harbourfront acoustic theatre.');
   });
 
   it('filters upcoming events by keyword, category, date range, and price range', async () => {
@@ -246,5 +258,277 @@ describe('Backend Domain Services (TDD Red-Green-Refactor)', () => {
     expect(vipBooking.totalPricePaise).toBe(440000);
     expect(vipBooking.entryQrPayload).toContain('GALA-1');
     expect(vipBooking.entryQrPayload).toContain('VIP');
+  });
+
+  it('blocks admins from booking tickets, lists event attendees for admins, and verifies QR check-in', async () => {
+    const attendee = await authService.register({
+      displayName: 'Vikram Joshi',
+      email: 'vikram@example.com',
+      password: 'UserPass123',
+    });
+
+    const evt = await eventService.createEvent(adminId, {
+      eventCode: 'CUST-1',
+      title: 'Indie Courtyard Set',
+      venue: 'Pune Amphitheatre',
+      googleMapsUrl: 'https://maps.google.com/?q=Pune',
+      category: 'concert',
+      description: 'Custom tier test event.',
+      dateTimeIso: futureIso(5),
+      ticketPricePaise: 60000,
+      ticketTiers: [
+        { id: 'lawn', name: 'Lawn Pass', pricePaise: 60000 },
+        { id: 'backstage', name: 'Backstage Deck', pricePaise: 240000 },
+      ],
+      totalSeats: 30,
+    });
+
+    expect(evt.googleMapsUrl).toBe('https://maps.google.com/?q=Pune');
+    expect(evt.ticketTiers).toHaveLength(2);
+
+    // Admins must not be allowed to book tickets
+    await expect(bookingService.bookTickets(adminId, evt.id, 1, 'lawn')).rejects.toThrow(
+      ForbiddenError,
+    );
+
+    const booking = await bookingService.bookTickets(attendee.user.uid, evt.id, 3, 'backstage');
+    expect(booking.tierName).toBe('Backstage Deck');
+    expect(booking.unitPricePaise).toBe(240000);
+    expect(booking.totalPricePaise).toBe(720000);
+
+    // Attendee listing restricted to admins
+    await expect(bookingService.listEventBookings(attendee.user.uid, evt.id)).rejects.toThrow(
+      ForbiddenError,
+    );
+    const attendees = await bookingService.listEventBookings(adminId, evt.id);
+    expect(attendees).toHaveLength(1);
+    expect(attendees[0]?.userEmail).toBe('vikram@example.com');
+    expect(attendees[0]?.tickets).toBe(3);
+
+    // QR verification & duplicate check-in protection
+    const qrPayload = booking.entryQrPayload ?? '';
+    expect(qrPayload).toBeTruthy();
+    const checkValid = await bookingService.verifyAndCheckInQr(adminId, qrPayload, false);
+    expect(checkValid.status).toBe('valid');
+
+    const checkedIn = await bookingService.verifyAndCheckInQr(adminId, qrPayload, true);
+    expect(checkedIn.status).toBe('checked_in');
+    expect(checkedIn.booking?.checkedInAtIso).toBeTruthy();
+
+    const duplicate = await bookingService.verifyAndCheckInQr(adminId, qrPayload, true);
+    expect(duplicate.status).toBe('already_checked_in');
+  });
+
+  it('integrates AuthService with Firebase Authentication for signup, login, profile auto-sync, and legacy migration', async () => {
+    const firebaseAccounts = new Map<
+      string,
+      { uid: string; email: string; password: string; displayName: string }
+    >();
+
+    const mockProvider: IFirebaseAuthProvider = {
+      async signUp({ email, password, displayName }) {
+        const clean = email.trim().toLowerCase();
+        if (firebaseAccounts.has(clean)) {
+          throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+        }
+        const uid = `fb_${clean}`;
+        firebaseAccounts.set(clean, { uid, email: clean, password, displayName });
+        return { uid, email: clean, displayName, idToken: `tok_${uid}` };
+      },
+      async signInWithPassword({ email, password }) {
+        const clean = email.trim().toLowerCase();
+        const acct = firebaseAccounts.get(clean);
+        if (!acct || acct.password !== password) {
+          throw new UnauthorizedError('Invalid email or password.', 'INVALID_CREDENTIALS');
+        }
+        return {
+          uid: acct.uid,
+          email: acct.email,
+          displayName: acct.displayName,
+          idToken: `tok_${acct.uid}`,
+        };
+      },
+      async updateProfile() {
+        // no-op
+      },
+    };
+
+    const fbAuthService = new AuthService(store, 'test-secret', {
+      firebaseAuth: mockProvider,
+      initialAdminEmail: 'admin@stagepass.local',
+    });
+
+    // 1. Public registration provisions in Firebase Auth and creates Firestore profile with role user
+    const reg = await fbAuthService.register({
+      displayName: 'Nandini Rao',
+      email: 'nandini@example.com',
+      password: 'UserPass123',
+    });
+    expect(reg.user.uid).toBe('fb_nandini@example.com');
+    expect(reg.user.role).toBe('user');
+    expect(firebaseAccounts.has('nandini@example.com')).toBe(true);
+
+    // 2. Existing Firebase Auth user (created directly in console) auto-creates profile on login
+    firebaseAccounts.set('consoleuser@example.com', {
+      uid: 'fb_console_1',
+      email: 'consoleuser@example.com',
+      password: 'UserPass123',
+      displayName: 'Console Attendee',
+    });
+    const consoleLogin = await fbAuthService.login('consoleuser@example.com', 'UserPass123');
+    expect(consoleLogin.user.uid).toBe('fb_console_1');
+    expect(consoleLogin.user.role).toBe('user');
+
+    // 3. Seeded legacy admin in store migrates into Firebase Auth on first login and keeps admin role
+    const adminLogin = await fbAuthService.login('admin@stagepass.local', 'Admin@123');
+    expect(adminLogin.user.uid).toBe(adminId);
+    expect(adminLogin.user.role).toBe('admin');
+    expect(firebaseAccounts.has('admin@stagepass.local')).toBe(true);
+
+    // 4. Wrong password is rejected
+    await expect(fbAuthService.login('nandini@example.com', 'WrongPass')).rejects.toThrow(
+      UnauthorizedError,
+    );
+
+    // 5. Provider-disabled error surfaces explicitly instead of invalid credentials
+    const disabledProvider: IFirebaseAuthProvider = {
+      ...mockProvider,
+      async signInWithPassword() {
+        throw new AppError(
+          500,
+          'AUTH_PROVIDER_DISABLED',
+          'Email/Password sign-in is disabled in Firebase Authentication settings.',
+        );
+      },
+    };
+    const disabledService = new AuthService(store, 'test-secret', {
+      firebaseAuth: disabledProvider,
+    });
+    await expect(disabledService.login('nandini@example.com', 'UserPass123')).rejects.toMatchObject(
+      { code: 'AUTH_PROVIDER_DISABLED' },
+    );
+  });
+
+  it('maps Firebase Identity Toolkit REST responses accurately', async () => {
+    const provider = new FirebaseIdentityToolkitProvider('fake-api-key', async (url) => {
+      const endpoint = String(url);
+      if (endpoint.includes('accounts:signUp')) {
+        return new Response(
+          JSON.stringify({ localId: 'uid-99', email: 'test@example.com', idToken: 'id-99' }),
+          { status: 200 },
+        );
+      }
+      if (endpoint.includes('accounts:update')) {
+        return new Response(JSON.stringify({ localId: 'uid-99' }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({ error: { code: 400, message: 'OPERATION_NOT_ALLOWED' } }),
+        { status: 400 },
+      );
+    });
+
+    const signedUp = await provider.signUp({
+      email: 'Test@Example.com',
+      password: 'UserPass123',
+      displayName: 'Test User',
+    });
+    expect(signedUp.uid).toBe('uid-99');
+    expect(signedUp.email).toBe('test@example.com');
+
+    await expect(
+      provider.signInWithPassword({ email: 'test@example.com', password: 'UserPass123' }),
+    ).rejects.toMatchObject({ code: 'AUTH_PROVIDER_DISABLED' });
+  });
+
+  it('grants admin role when yash@admin.com signs in with yash@admin.com across migration and existing Firebase profiles', async () => {
+    const firebaseAccounts = new Map<
+      string,
+      { uid: string; email: string; password: string; displayName: string }
+    >();
+
+    const mockProvider: IFirebaseAuthProvider = {
+      async signUp({ email, password, displayName }) {
+        const clean = email.trim().toLowerCase();
+        if (firebaseAccounts.has(clean)) {
+          throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+        }
+        const uid = `fb_${clean}`;
+        firebaseAccounts.set(clean, { uid, email: clean, password, displayName });
+        return { uid, email: clean, displayName, idToken: `tok_${uid}` };
+      },
+      async signInWithPassword({ email, password }) {
+        const clean = email.trim().toLowerCase();
+        const acct = firebaseAccounts.get(clean);
+        if (!acct || acct.password !== password) {
+          throw new UnauthorizedError('Invalid email or password.', 'INVALID_CREDENTIALS');
+        }
+        return {
+          uid: acct.uid,
+          email: acct.email,
+          displayName: acct.displayName,
+          idToken: `tok_${acct.uid}`,
+        };
+      },
+      async updateProfile() {
+        // no-op
+      },
+    };
+
+    const yashSeed = await store.seedAdmin({
+      email: 'yash@admin.com',
+      displayName: 'Yash Admin',
+      passwordPlain: 'yash@admin.com',
+    });
+
+    const fbAuthService = new AuthService(store, 'test-secret', {
+      firebaseAuth: mockProvider,
+      initialAdminEmail: 'yash@admin.com',
+    });
+
+    // First sign-in provisions into Firebase Auth and returns admin role
+    const firstLogin = await fbAuthService.login('yash@admin.com', 'yash@admin.com');
+    expect(firstLogin.user.uid).toBe(yashSeed.uid);
+    expect(firstLogin.user.role).toBe('admin');
+    expect(firebaseAccounts.has('yash@admin.com')).toBe(true);
+
+    // Second sign-in authenticates directly via Firebase Auth and retains admin role
+    const secondLogin = await fbAuthService.login('yash@admin.com', 'yash@admin.com');
+    expect(secondLogin.user.role).toBe('admin');
+
+    // If an existing user profile with initialAdminEmail had role 'user', login promotes it to 'admin'
+    const store2 = new LocalJsonStore({ filePath: null });
+    const fbAccounts2 = new Map([
+      [
+        'yash@admin.com',
+        {
+          uid: 'fb_yash_existing',
+          email: 'yash@admin.com',
+          password: 'yash@admin.com',
+          displayName: 'Yash',
+        },
+      ],
+    ]);
+    await store2.createUser({
+      uid: 'fb_yash_existing',
+      email: 'yash@admin.com',
+      displayName: 'Yash',
+      role: 'user',
+      passwordHash: '',
+    });
+    const fbAuth2 = new AuthService(store2, 'test-secret', {
+      firebaseAuth: {
+        ...mockProvider,
+        async signInWithPassword({ email, password }) {
+          const acct = fbAccounts2.get(email.trim().toLowerCase());
+          if (!acct || acct.password !== password) {
+            throw new UnauthorizedError('Invalid email or password.', 'INVALID_CREDENTIALS');
+          }
+          return { ...acct, idToken: 'tok_yash' };
+        },
+      },
+      initialAdminEmail: 'yash@admin.com',
+    });
+    const promotedLogin = await fbAuth2.login('yash@admin.com', 'yash@admin.com');
+    expect(promotedLogin.user.role).toBe('admin');
   });
 });

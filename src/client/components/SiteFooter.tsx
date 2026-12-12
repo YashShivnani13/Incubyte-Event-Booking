@@ -98,10 +98,10 @@ export function SiteFooter({
 
   return (
     <>
-      <footer className="bg-slate-900 text-slate-200 border-t border-slate-800 mt-12">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            <div className="md:col-span-5 space-y-3">
+      <footer className="bg-slate-900 text-slate-200 border-t border-slate-800 mt-8 sm:mt-12">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-7 sm:py-10 space-y-6 sm:space-y-8">
+          <div className="grid grid-cols-2 md:grid-cols-12 gap-6 sm:gap-8">
+            <div className="col-span-2 md:col-span-5 space-y-2.5">
               <div className="inline-flex items-center gap-2.5">
                 <svg
                   viewBox="0 0 28 28"
@@ -127,14 +127,16 @@ export function SiteFooter({
                   {t.brand}
                 </span>
               </div>
-              <p className="text-sm text-slate-300 max-w-sm leading-relaxed">{t.footer.tagline}</p>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-sm leading-relaxed">
+                {t.footer.tagline}
+              </p>
             </div>
 
-            <div className="md:col-span-3 space-y-3">
+            <div className="col-span-1 md:col-span-3 space-y-2.5">
               <h3 className="text-xs font-semibold text-white tracking-wide">
                 {t.footer.exploreHeading}
               </h3>
-              <ul className="space-y-2 text-sm">
+              <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
                   <button
                     type="button"
@@ -165,11 +167,11 @@ export function SiteFooter({
               </ul>
             </div>
 
-            <div className="md:col-span-4 space-y-3">
+            <div className="col-span-1 md:col-span-4 space-y-2.5">
               <h3 className="text-xs font-semibold text-white tracking-wide">
                 {t.footer.supportHeading}
               </h3>
-              <ul className="space-y-2 text-sm">
+              <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
                   <button
                     type="button"
@@ -212,13 +214,13 @@ export function SiteFooter({
           role="dialog"
           aria-modal="true"
           aria-labelledby="footer-modal-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2.5 sm:p-4"
         >
-          <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl text-slate-900">
-            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200">
+          <div className="bg-white border border-slate-300 rounded-xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl text-slate-900">
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-200">
               <h2
                 id="footer-modal-title"
-                className="font-display text-lg font-bold text-slate-900"
+                className="font-display text-base sm:text-lg font-bold text-slate-900"
               >
                 {activeModal === 'how-to-buy'
                   ? t.footer.howToBuyTitle
@@ -239,7 +241,7 @@ export function SiteFooter({
             </div>
 
             {activeModal === 'how-to-buy' && (
-              <div className="p-6 space-y-5">
+              <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
                 <div className="space-y-4">
                   {t.footer.howToBuySteps.map((step) => (
                     <div key={step.title} className="space-y-1">
@@ -268,7 +270,7 @@ export function SiteFooter({
             )}
 
             {activeModal === 'terms' && (
-              <div className="p-6 space-y-5">
+              <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
                 <ul className="space-y-3 text-sm text-slate-700 leading-relaxed list-disc pl-5">
                   {t.footer.termsPoints.map((point, idx) => (
                     <li key={idx}>{point}</li>
@@ -287,7 +289,7 @@ export function SiteFooter({
             )}
 
             {activeModal === 'privacy' && (
-              <div className="p-6 space-y-5">
+              <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
                 <ul className="space-y-3 text-sm text-slate-700 leading-relaxed list-disc pl-5">
                   {t.footer.privacyPoints.map((point, idx) => (
                     <li key={idx}>{point}</li>
@@ -306,7 +308,7 @@ export function SiteFooter({
             )}
 
             {activeModal === 'review' && (
-              <div className="p-6 space-y-5">
+              <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
                 {reviewSubmitted ? (
                   <div className="py-4 text-center space-y-3">
                     <CheckCircle2

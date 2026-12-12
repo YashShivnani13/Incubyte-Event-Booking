@@ -60,6 +60,13 @@ describe('User Event Discovery, Multi-Ticket Booking & Cancellation (Frontend TD
     expect(screen.getByTestId('ticket-quantity')).toHaveTextContent('3');
     await user.click(screen.getByRole('button', { name: /book 3 tickets/i }));
 
+    // Displays animated Ticket Booked confirmation screen with QR pass & replay action
+    const bookedScreen = await screen.findByTestId('ticket-booked-screen');
+    expect(within(bookedScreen).getByRole('heading', { name: /ticket confirmed!/i })).toBeInTheDocument();
+    expect(within(bookedScreen).getByRole('img', { name: /digital entry pass/i })).toBeInTheDocument();
+    expect(within(bookedScreen).getByRole('button', { name: /replay animation/i })).toBeInTheDocument();
+    await user.click(within(bookedScreen).getByRole('link', { name: /view my bookings/i }));
+
     // Navigates to My Bookings with confirmed booking and Google Maps link
     expect(await screen.findByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
     expect(await screen.findByText('Monsoon Strings & Acoustic Evening')).toBeInTheDocument();

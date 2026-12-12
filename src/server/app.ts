@@ -1,6 +1,7 @@
 import express, { type Express } from 'express';
 import type { IAppStore } from './repositories/interfaces.ts';
 import type { StorageBackendLabel } from './repositories/createStore.ts';
+import type { IFirebaseAuthProvider } from './services/firebaseAuthProvider.ts';
 import { AuthService } from './services/AuthService.ts';
 import { EventService } from './services/EventService.ts';
 import { BookingService } from './services/BookingService.ts';
@@ -18,6 +19,8 @@ export interface CreateApiAppOptions {
   store: IAppStore;
   sessionSecret: string;
   storageBackendLabel: StorageBackendLabel;
+  firebaseAuth?: IFirebaseAuthProvider | null;
+  initialAdminEmail?: string;
   registerFrontendRoutes?: (app: Express) => void;
 }
 
@@ -26,7 +29,10 @@ export function createApiApp(options: CreateApiAppOptions): Express {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
-  const authService = new AuthService(options.store, options.sessionSecret);
+  const authService = new AuthService(options.store, options.sessionSecret, {
+    firebaseAuth: options.firebaseAuth,
+    initialAdminEmail: options.initialAdminEmail,
+  });
   const eventService = new EventService(options.store, options.store);
   const bookingService = new BookingService(options.store, options.store, options.store);
 
@@ -45,6 +51,34 @@ export function createApiApp(options: CreateApiAppOptions): Express {
   app.use('/api', attachAuth);
 
   app.use('/api/auth', createAuthRouter(authService, requireAuth));
+  app.get(
+    '/api/events/:id/bookings',
+    requireAdmin,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const bookings = await bookingService.listEventBookings(
+        req.authUser!.uid,
+        String(req.params.id),
+      );
+      res.status(200).json({ bookings });
+    }),
+  );
+
+  app.post(
+    '/api/bookings/verify-qr',
+    requireAdmin,
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const payload = typeof body.payload === 'string' ? body.payload : '';
+      const markCheckedIn = Boolean(body.markCheckedIn);
+      const result = await bookingService.verifyAndCheckInQr(
+        req.authUser!.uid,
+        payload,
+        markCheckedIn,
+      );
+      res.status(200).json(result);
+    }),
+  );
+
   app.use('/api/events', createEventRouter(eventService, requireAdmin));
   app.use('/api/bookings', createBookingRouter(bookingService, requireAuth));
 

@@ -85,13 +85,13 @@ export function BookingsPage({
   }
 
   return (
-    <main className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+    <main className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <h1 className="font-display text-xl sm:text-3xl font-bold text-slate-900 tracking-tight">
           {t.bookings.pageTitle}
         </h1>
 
-        <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-300 rounded-lg self-start">
+        <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-300 rounded-lg self-start max-w-full overflow-x-auto no-scrollbar">
           {(
             [
               ['all', t.bookings.allTab],
@@ -104,7 +104,7 @@ export function BookingsPage({
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap min-h-[34px] cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[34px] cursor-pointer ${
                 filter === key
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -148,7 +148,7 @@ export function BookingsPage({
               <article
                 key={booking.id}
                 data-testid="booking-item"
-                className="bg-white border border-slate-300 rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
+                className="bg-white border border-slate-300 rounded-xl p-3.5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5"
               >
                 <div className="flex items-start gap-4">
                   {isConfirmed && (
@@ -175,7 +175,11 @@ export function BookingsPage({
                       <span className="font-mono">{booking.eventCode}</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-semibold text-slate-800">
-                        {t.bookings.tierLabel}: {t.details.tiers[tierKey].name}
+                        {t.bookings.tierLabel}:{' '}
+                        {booking.tierName ||
+                          (tierKey in t.details.tiers
+                            ? t.details.tiers[tierKey as 'silver' | 'gold' | 'vip'].name
+                            : tierKey)}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span
@@ -205,7 +209,7 @@ export function BookingsPage({
                           <span className="truncate">{booking.eventVenue}</span>
                         </span>
                         <a
-                          href={buildGoogleMapsUrl(booking.eventVenue)}
+                          href={buildGoogleMapsUrl(booking.eventVenue, booking.eventGoogleMapsUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`${t.nav.openInMaps}: ${booking.eventVenue}`}
@@ -277,15 +281,15 @@ export function BookingsPage({
 
       {activePassBooking && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="entry-qr-modal-title"
         >
-          <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-md overflow-hidden shadow-xl">
-            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200">
+          <div className="bg-white border border-slate-300 rounded-xl sm:rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-xl">
+            <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-5 border-b border-slate-200">
               <div>
-                <h2 id="entry-qr-modal-title" className="font-display text-lg font-bold text-slate-900">
+                <h2 id="entry-qr-modal-title" className="font-display text-base sm:text-lg font-bold text-slate-900">
                   {t.bookings.entryQrTitle}
                 </h2>
                 <p className="text-xs text-slate-600 mt-0.5">{t.bookings.entryQrSubtitle}</p>
@@ -300,15 +304,15 @@ export function BookingsPage({
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
-              <div className="text-center space-y-2.5">
+            <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+              <div className="text-center space-y-2">
                 <div className="text-xs font-mono font-semibold text-blue-700">
                   {activePassBooking.eventCode}
                 </div>
-                <h3 className="font-display text-base font-bold text-slate-900">
+                <h3 className="font-display text-sm sm:text-base font-bold text-slate-900">
                   {activePassBooking.eventTitle}
                 </h3>
-                <div className="space-y-1.5 pt-1 text-xs">
+                <div className="space-y-1.5 pt-0.5 text-xs">
                   <div className="flex items-center justify-center gap-1.5 font-semibold text-red-600">
                     <CalendarDays className="w-3.5 h-3.5 text-red-600 shrink-0" aria-hidden="true" />
                     <span>
@@ -322,7 +326,10 @@ export function BookingsPage({
                       <span className="truncate">{activePassBooking.eventVenue}</span>
                     </span>
                     <a
-                      href={buildGoogleMapsUrl(activePassBooking.eventVenue)}
+                      href={buildGoogleMapsUrl(
+                        activePassBooking.eventVenue,
+                        activePassBooking.eventGoogleMapsUrl,
+                      )}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`${t.nav.openInMaps}: ${activePassBooking.eventVenue}`}
@@ -335,19 +342,24 @@ export function BookingsPage({
                 </div>
               </div>
 
-              <div className="flex justify-center p-4 bg-white border border-slate-300 rounded-2xl">
+              <div className="flex justify-center p-3 sm:p-4 bg-white border border-slate-300 rounded-xl sm:rounded-2xl">
                 <EntryQrSvg
                   value={activePassBooking.entryQrPayload || buildEntryQrPayload(activePassBooking)}
-                  size={200}
+                  size={172}
                   label={`${t.bookings.entryQrTitle} - ${activePassBooking.eventTitle}`}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs bg-white border border-slate-300 rounded-xl p-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 text-xs bg-white border border-slate-300 rounded-xl p-3 sm:p-4">
                 <div>
                   <div className="text-slate-600">{t.bookings.entryQrTier}</div>
                   <div className="font-semibold text-slate-900">
-                    {t.details.tiers[activePassBooking.tier ?? 'silver'].name}
+                    {activePassBooking.tierName ||
+                      ((activePassBooking.tier ?? 'silver') in t.details.tiers
+                        ? t.details.tiers[
+                            (activePassBooking.tier ?? 'silver') as 'silver' | 'gold' | 'vip'
+                          ].name
+                        : activePassBooking.tier)}
                   </div>
                 </div>
                 <div>

@@ -19,7 +19,7 @@ import type {
 } from '../../shared/types.ts';
 import {
   buildEntryQrPayload,
-  calculateTicketBill,
+  calculateEventTierBill,
   validateTicketTier,
 } from '../../shared/validators.ts';
 import { hashPassword } from '../services/passwordHash.ts';
@@ -57,22 +57,27 @@ export class LocalJsonStore implements IAppStore {
   }
 
   async createUser(params: {
+    uid?: string;
     email: string;
     displayName: string;
     role: UserRole;
-    passwordHash: string;
+    passwordHash?: string;
   }): Promise<StoredUserRecord> {
     const cleanEmail = params.email.trim().toLowerCase();
     if (await this.getUserByEmail(cleanEmail)) {
       throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
     }
+    const requestedUid = params.uid?.trim();
+    if (requestedUid && this.users.has(requestedUid)) {
+      throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+    }
     const now = new Date().toISOString();
     const record: StoredUserRecord = {
-      uid: `usr_${crypto.randomUUID()}`,
+      uid: requestedUid || `usr_${crypto.randomUUID()}`,
       email: cleanEmail,
       displayName: params.displayName.trim(),
       role: params.role,
-      passwordHash: params.passwordHash,
+      passwordHash: params.passwordHash ?? '',
       createdAtIso: now,
       updatedAtIso: now,
     };
@@ -92,6 +97,24 @@ export class LocalJsonStore implements IAppStore {
     const updated: StoredUserRecord = {
       ...existing,
       displayName: params.displayName.trim(),
+      updatedAtIso: new Date().toISOString(),
+    };
+    this.users.set(uid, updated);
+    this.persist();
+    return updated;
+  }
+
+  async promoteUserToAdmin(uid: string): Promise<StoredUserRecord> {
+    const existing = this.users.get(uid);
+    if (!existing) {
+      throw new NotFoundError('User account not found.', 'UNAUTHORIZED');
+    }
+    if (existing.role === 'admin') {
+      return existing;
+    }
+    const updated: StoredUserRecord = {
+      ...existing,
+      role: 'admin',
       updatedAtIso: new Date().toISOString(),
     };
     this.users.set(uid, updated);
@@ -131,11 +154,13 @@ export class LocalJsonStore implements IAppStore {
       eventCode: input.eventCode.trim().toUpperCase(),
       title: input.title,
       venue: input.venue,
+      googleMapsUrl: input.googleMapsUrl ?? '',
       category: input.category,
       description: input.description,
       imageUrl: input.imageUrl ?? '',
       dateTimeIso: input.dateTimeIso,
       ticketPricePaise: input.ticketPricePaise,
+      ...(input.ticketTiers ? { ticketTiers: input.ticketTiers } : {}),
       totalSeats: input.totalSeats,
       seatsAvailable: input.seatsAvailable,
       createdBy: input.createdBy,
@@ -169,11 +194,15 @@ export class LocalJsonStore implements IAppStore {
       eventCode: input.eventCode,
       title: input.title,
       venue: input.venue,
+      googleMapsUrl: input.googleMapsUrl,
+      stageLineup: input.stageLineup ?? '',
+      venueAbout: input.venueAbout ?? '',
       category: input.category,
       description: input.description,
       imageUrl: input.imageUrl,
       dateTimeIso: input.dateTimeIso,
       ticketPricePaise: input.ticketPricePaise,
+      ticketTiers: input.ticketTiers,
       totalSeats: input.totalSeats,
       seatsAvailable: input.totalSeats,
       createdBy,
@@ -260,10 +289,20 @@ export class LocalJsonStore implements IAppStore {
       .sort((a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime());
   }
 
+  async listBookingsByEvent(eventId: string): Promise<BookingRecord[]> {
+    return Array.from(this.bookings.values())
+      .filter((b) => b.eventId === eventId)
+      .sort((a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime());
+  }
+
   async listAllBookings(): Promise<BookingRecord[]> {
     return Array.from(this.bookings.values()).sort(
       (a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime(),
     );
+  }
+
+  async getBookingById(bookingId: string): Promise<BookingRecord | null> {
+    return this.bookings.get(bookingId) ?? null;
   }
 
   async createBookingAtomic(
@@ -289,8 +328,8 @@ export class LocalJsonStore implements IAppStore {
       throw new ValidationError('Requested tickets exceed available seats.', 'INSUFFICIENT_SEATS');
     }
 
-    const tier = validateTicketTier(tierRaw);
-    const bill = calculateTicketBill(evt.ticketPricePaise, tier, tickets);
+    const tierId = validateTicketTier(tierRaw);
+    const bill = calculateEventTierBill(evt, tierId, tickets);
     const now = new Date().toISOString();
     const updatedEvt: EventRecord = {
       ...evt,
@@ -309,10 +348,12 @@ export class LocalJsonStore implements IAppStore {
       eventCode: evt.eventCode,
       eventTitle: evt.title,
       eventVenue: evt.venue,
+      ...(evt.googleMapsUrl ? { eventGoogleMapsUrl: evt.googleMapsUrl } : {}),
       eventCategory: evt.category,
       eventDateTimeIso: evt.dateTimeIso,
       tickets,
       tier: bill.tier,
+      tierName: bill.tierName,
       unitPricePaise: bill.unitPricePaise,
       subtotalPaise: bill.subtotalPaise,
       convenienceFeePaise: bill.convenienceFeePaise,
@@ -327,6 +368,8 @@ export class LocalJsonStore implements IAppStore {
       status: 'confirmed',
       createdAtIso: now,
       cancelledAtIso: null,
+      checkedInAtIso: null,
+      checkedInBy: null,
     };
     this.bookings.set(booking.id, booking);
     this.persist();
@@ -373,6 +416,27 @@ export class LocalJsonStore implements IAppStore {
     this.bookings.set(booking.id, updatedBooking);
     this.persist();
     return updatedBooking;
+  }
+
+  async markBookingCheckedIn(bookingId: string, adminUid: string): Promise<BookingRecord> {
+    const booking = this.bookings.get(bookingId);
+    if (!booking) {
+      throw new NotFoundError('Booking not found.', 'BOOKING_NOT_FOUND');
+    }
+    if (booking.status === 'cancelled') {
+      throw new ConflictError('Cannot check in a cancelled booking.', 'ALREADY_CANCELLED');
+    }
+    if (booking.checkedInAtIso) {
+      return booking;
+    }
+    const updated: BookingRecord = {
+      ...booking,
+      checkedInAtIso: new Date().toISOString(),
+      checkedInBy: adminUid,
+    };
+    this.bookings.set(booking.id, updated);
+    this.persist();
+    return updated;
   }
 
   private hydrate(): void {

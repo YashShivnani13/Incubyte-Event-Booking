@@ -27,7 +27,7 @@ export function TopBar({
     ? [
         { to: '/admin', label: t.nav.adminDashboard },
         { to: '/events', label: t.nav.events },
-        { to: '/bookings', label: t.nav.bookings },
+        { to: '/scanner', label: t.nav.qrScanner },
       ]
     : [
         { to: '/events', label: t.nav.events },
@@ -37,7 +37,7 @@ export function TopBar({
   return (
     <>
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-6">
           <Link
             to={isAdmin ? '/admin' : '/events'}
             className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
@@ -139,11 +139,11 @@ export function TopBar({
         </div>
 
         {isMobile && menuOpen && (
-          <div className="border-t border-slate-200 bg-white px-4 py-4 space-y-3">
-            <div className="text-xs font-medium text-slate-600 pb-2 border-b border-slate-200">
+          <div className="border-t border-slate-200 bg-white px-3 py-3 space-y-2.5">
+            <div className="text-xs font-medium text-slate-600 pb-2 border-b border-slate-200 truncate">
               {user.displayName} · {user.email}
             </div>
-            <nav className="flex flex-col gap-2">
+            <nav className="flex flex-col gap-1.5">
               {navItems.map((item) => (
                 <Link
                   key={item.to}

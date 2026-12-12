@@ -33,6 +33,7 @@
     "firebase": "^13.5.0",
     "jsdom": "^31.2.0",
     "jsonwebtoken": "^9.0.3",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "qrcode": "^1.5.4",

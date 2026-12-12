@@ -10,18 +10,18 @@ export function BlogsStoriesSection() {
   const selectedStory = t.blogs.stories.find((story) => story.id === selectedId) ?? null;
 
   return (
-    <section aria-labelledby="blogs-stories-heading" className="pt-4 space-y-5">
+    <section aria-labelledby="blogs-stories-heading" className="pt-2 sm:pt-4 space-y-4 sm:space-y-5">
       <div className="space-y-1">
         <h2
           id="blogs-stories-heading"
-          className="font-display text-xl sm:text-2xl font-bold text-slate-900 tracking-tight"
+          className="font-display text-lg sm:text-2xl font-bold text-slate-900 tracking-tight"
         >
           {t.blogs.heading}
         </h2>
-        <p className="text-sm text-slate-600">{t.blogs.subtitle}</p>
+        <p className="text-xs sm:text-sm text-slate-600">{t.blogs.subtitle}</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         {t.blogs.stories.map((story) => {
           const imgFailed = Boolean(failedImages[story.id]);
           return (
@@ -82,7 +82,7 @@ export function BlogsStoriesSection() {
                   )}
                 </div>
 
-                <div className="p-5 space-y-2.5">
+                <div className="p-3.5 sm:p-5 space-y-2">
                   <div className="flex items-center gap-2 text-xs text-slate-600">
                     <span className="font-semibold text-blue-700">{story.category}</span>
                     <span aria-hidden="true">·</span>
@@ -97,13 +97,13 @@ export function BlogsStoriesSection() {
                     {story.author} · {story.publishedDate}
                   </p>
 
-                  <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
                     {story.excerpt}
                   </p>
                 </div>
               </div>
 
-              <div className="px-5 pb-5 pt-2">
+              <div className="px-3.5 pb-3.5 pt-1 sm:px-5 sm:pb-5 sm:pt-2">
                 <button
                   type="button"
                   onClick={() => setSelectedId(story.id)}
@@ -126,10 +126,10 @@ export function BlogsStoriesSection() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="story-modal-title"
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2.5 sm:p-4"
         >
-          <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-xl">
-            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200">
+          <div className="bg-white border border-slate-300 rounded-xl sm:rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-200">
               <div className="flex items-center gap-2 text-xs text-slate-600">
                 <span className="font-semibold text-blue-700">{selectedStory.category}</span>
                 <span aria-hidden="true">·</span>
@@ -145,7 +145,7 @@ export function BlogsStoriesSection() {
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4">
               <div className="space-y-1.5">
                 <h3
                   id="story-modal-title"

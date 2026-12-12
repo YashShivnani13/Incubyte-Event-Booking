@@ -10,8 +10,9 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #F1F5F9;
+    background-color: #FFFFFF;
     color: #0F172A;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -34,6 +35,22 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.stagepass-doodle-bg {
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%230F172A' stroke-opacity='0.085' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Perforated admission ticket --%3E%3Cg transform='translate(24 22) rotate(-11)'%3E%3Cpath d='M0 6 A4 4 0 0 1 4 2 H48 V12 A4 4 0 0 0 48 20 V30 H4 A4 4 0 0 1 0 26 Z'/%3E%3Cline x1='35' y1='4' x2='35' y2='28' stroke-dasharray='2.5 2.5' stroke='%23DC2626' stroke-opacity='0.14'/%3E%3Cline x1='8' y1='11' x2='26' y2='11'/%3E%3Cline x1='8' y1='18' x2='21' y2='18'/%3E%3C/g%3E%3C!-- Vintage dynamic stage microphone --%3E%3Cg transform='translate(142 20) rotate(14)'%3E%3Ccircle cx='12' cy='10' r='8'/%3E%3Cline x1='5' y1='10' x2='19' y2='10'/%3E%3Cpath d='M8 18 L10 38 L14 38 L16 18'/%3E%3Cpath d='M12 38 C12 48 24 46 26 54' stroke='%231D4ED8' stroke-opacity='0.13'/%3E%3C/g%3E%3C!-- Vinyl record with grooves --%3E%3Cg transform='translate(206 34)'%3E%3Ccircle cx='18' cy='18' r='17'/%3E%3Cpath d='M18 6 A12 12 0 0 1 30 18'/%3E%3Cpath d='M18 30 A12 12 0 0 1 6 18'/%3E%3Ccircle cx='18' cy='18' r='5'/%3E%3Ccircle cx='18' cy='18' r='1.5' fill='%23DC2626' fill-opacity='0.16' stroke='none'/%3E%3C/g%3E%3C!-- Stage truss spotlight & rays --%3E%3Cg transform='translate(32 104) rotate(18)'%3E%3Crect x='2' y='2' width='18' height='12' rx='2'/%3E%3Cpath d='M6 14 L2 24 H20 L16 14'/%3E%3Cline x1='5' y1='29' x2='1' y2='39' stroke='%231D4ED8' stroke-opacity='0.14' stroke-dasharray='2 3'/%3E%3Cline x1='11' y1='29' x2='11' y2='41' stroke='%231D4ED8' stroke-opacity='0.14' stroke-dasharray='2 3'/%3E%3Cline x1='17' y1='29' x2='21' y2='39' stroke='%231D4ED8' stroke-opacity='0.14' stroke-dasharray='2 3'/%3E%3C/g%3E%3C!-- Beamed eighth music notes --%3E%3Cg transform='translate(108 102) rotate(-8)'%3E%3Cellipse cx='6' cy='28' rx='4.5' ry='3.2'/%3E%3Cellipse cx='24' cy='25' rx='4.5' ry='3.2'/%3E%3Cpath d='M10 28 V6 L28 3 V25'/%3E%3Cline x1='10' y1='11' x2='28' y2='8'/%3E%3C/g%3E%3C!-- Stadium / festival pennant flag --%3E%3Cg transform='translate(200 116) rotate(-6)'%3E%3Cline x1='4' y1='2' x2='4' y2='38'/%3E%3Cpath d='M4 4 L32 12 L4 20' stroke='%23DC2626' stroke-opacity='0.14'/%3E%3Cline x1='0' y1='38' x2='8' y2='38'/%3E%3C/g%3E%3C!-- Clapperboard slate --%3E%3Cg transform='translate(28 192) rotate(-10)'%3E%3Crect x='0' y='10' width='34' height='24' rx='2'/%3E%3Cpath d='M0 10 L34 2 L32 -4 L-2 4 Z'/%3E%3Cline x1='8' y1='2' x2='13' y2='8'/%3E%3Cline x1='20' y1='-1' x2='25' y2='5'/%3E%3Cline x1='7' y1='19' x2='25' y2='19'/%3E%3C/g%3E%3C!-- Theatre arch & acoustic waveform --%3E%3Cg transform='translate(116 178)'%3E%3Cpath d='M4 28 V14 A16 14 0 0 1 36 14 V28'/%3E%3Cline x1='0' y1='28' x2='40' y2='28'/%3E%3Cpath d='M10 14 Q15 6 20 14 T30 14' stroke='%231D4ED8' stroke-opacity='0.14'/%3E%3C/g%3E%3C!-- Guitar pick & soundwave loop --%3E%3Cg transform='translate(196 196) rotate(12)'%3E%3Cpath d='M14 2 C24 2 28 12 24 21 C20 29 14 33 14 33 C14 33 8 29 4 21 C0 12 4 2 14 2 Z'/%3E%3Cpath d='M9 14 Q14 10 19 14'/%3E%3C/g%3E%3C!-- Print-poster registration marks & subtle circles --%3E%3Cpath d='M92 38 V44 M89 41 H95'/%3E%3Cpath d='M168 134 V140 M165 137 H171'/%3E%3Cpath d='M86 226 V232 M83 229 H89'/%3E%3Ccircle cx='144' cy='76' r='2'/%3E%3Ccircle cx='78' cy='158' r='2.5' stroke='%23DC2626' stroke-opacity='0.13'/%3E%3Ccircle cx='236' cy='172' r='2' stroke='%231D4ED8' stroke-opacity='0.13'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 260px 260px;
 }
 
 @keyframes stagepassPortalEnter {
@@ -123,12 +140,12 @@
   .stagepass-portal {
     min-height: 0;
     grid-template-columns: 1fr;
-    border-radius: 16px;
+    border-radius: 14px;
   }
 
   .stagepass-pane {
     grid-column: 1;
-    padding: 28px 22px;
+    padding: 20px 16px;
     animation-delay: 0ms;
   }
 

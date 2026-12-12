@@ -93,6 +93,16 @@ describe('Settings Modal, Tiered Ticket Bill & Entry QR Pass (Frontend TDD)', ()
 
     await user.click(screen.getByRole('button', { name: /book 2 tickets/i }));
 
+    // Animated Ticket Booked confirmation screen with VIP tier, QR pass & interactive stub tear
+    const bookedScreen = await screen.findByTestId('ticket-booked-screen');
+    expect(within(bookedScreen).getByRole('heading', { name: /ticket confirmed!/i })).toBeInTheDocument();
+    expect(within(bookedScreen).getByText('VIP Lounge')).toBeInTheDocument();
+    const tearBtn = within(bookedScreen).getByRole('button', { name: /tap stub to preview tear/i });
+    await user.click(tearBtn);
+    expect(within(bookedScreen).getByText(/stub detached/i)).toBeInTheDocument();
+
+    await user.click(within(bookedScreen).getByRole('link', { name: /view my bookings/i }));
+
     // In My Bookings, confirmed ticket shows VIP tier & Entry QR SVG
     expect(await screen.findByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
     const card = await screen.findByTestId('booking-item');

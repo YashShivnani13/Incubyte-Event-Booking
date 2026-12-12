@@ -4,11 +4,15 @@ import path from 'node:path';
 import express, { type Express } from 'express';
 import { loadServerConfig } from './src/server/config/env.ts';
 import { createConfiguredStore } from './src/server/repositories/createStore.ts';
+import { FirebaseIdentityToolkitProvider } from './src/server/services/firebaseAuthProvider.ts';
 import { createApiApp } from './src/server/app.ts';
 
 export async function startServer() {
   const config = loadServerConfig(process.env);
   const { store, label } = await createConfiguredStore(config);
+  const firebaseAuth = config.firebaseConfig
+    ? new FirebaseIdentityToolkitProvider(config.firebaseConfig.apiKey)
+    : null;
 
   let registerFrontendRoutes: ((app: Express) => void) | undefined;
 
@@ -48,6 +52,8 @@ export async function startServer() {
     store,
     sessionSecret: config.sessionSecret,
     storageBackendLabel: label,
+    firebaseAuth,
+    initialAdminEmail: config.initialAdminEmail,
     registerFrontendRoutes,
   });
 

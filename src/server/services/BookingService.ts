@@ -1,11 +1,12 @@
-import { ForbiddenError, UnauthorizedError } from '../../shared/errors.ts';
+import { ForbiddenError, NotFoundError, UnauthorizedError } from '../../shared/errors.ts';
 import type {
   AdminDashboardOverview,
   BookingRecord,
   PublicUser,
+  QrVerificationResult,
   TicketTier,
 } from '../../shared/types.ts';
-import { validateTicketTier } from '../../shared/validators.ts';
+import { parseEntryQrPayload, validateTicketTier } from '../../shared/validators.ts';
 import type { IBookingStore, IEventStore, IUserStore } from '../repositories/interfaces.ts';
 
 export class BookingService {
@@ -14,6 +15,13 @@ export class BookingService {
     private readonly eventStore: IEventStore,
     private readonly userStore: IUserStore,
   ) {}
+
+  private async assertAdmin(actorUid: string): Promise<void> {
+    const actor = await this.userStore.getUserById(actorUid);
+    if (!actor || actor.role !== 'admin') {
+      throw new ForbiddenError('Administrator access is required.', 'FORBIDDEN');
+    }
+  }
 
   async bookTickets(
     userId: string,
@@ -24,6 +32,9 @@ export class BookingService {
     const userRecord = await this.userStore.getUserById(userId);
     if (!userRecord) {
       throw new UnauthorizedError('Authentication required.', 'UNAUTHORIZED');
+    }
+    if (userRecord.role === 'admin') {
+      throw new ForbiddenError('Administrators cannot book tickets.', 'ADMIN_CANNOT_BOOK');
     }
     const tier = validateTicketTier(tierRaw);
     const { passwordHash: _omit, ...publicUser } = userRecord;
@@ -38,11 +49,103 @@ export class BookingService {
     return this.bookingStore.cancelBookingAtomic(userId, bookingId);
   }
 
-  async getAdminOverview(actorUid: string): Promise<AdminDashboardOverview> {
-    const actor = await this.userStore.getUserById(actorUid);
-    if (!actor || actor.role !== 'admin') {
-      throw new ForbiddenError('Administrator access is required.', 'FORBIDDEN');
+  async listEventBookings(actorUid: string, eventId: string): Promise<BookingRecord[]> {
+    await this.assertAdmin(actorUid);
+    const evt = await this.eventStore.getEventById(eventId);
+    if (!evt) {
+      throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
     }
+    return this.bookingStore.listBookingsByEvent(eventId);
+  }
+
+  async verifyAndCheckInQr(
+    actorUid: string,
+    rawPayload: string,
+    markCheckedIn = false,
+  ): Promise<QrVerificationResult> {
+    await this.assertAdmin(actorUid);
+    const parsed = parseEntryQrPayload(rawPayload);
+    if (parsed.kind === 'invalid') {
+      return {
+        valid: false,
+        status: 'invalid_format',
+        message: 'Unrecognized QR pass format.',
+        booking: null,
+      };
+    }
+
+    let booking: BookingRecord | null = null;
+    if (parsed.kind === 'qr' || parsed.kind === 'booking_id') {
+      booking = await this.bookingStore.getBookingById(parsed.bookingId);
+    } else if (parsed.kind === 'pass_code') {
+      const all = await this.bookingStore.listAllBookings();
+      booking =
+        all.find((b) =>
+          b.id.replace(/^bkg_/, '').toLowerCase().startsWith(parsed.shortId),
+        ) ?? null;
+    }
+
+    if (!booking) {
+      return {
+        valid: false,
+        status: 'not_found',
+        message: 'No matching booking found for this pass.',
+        booking: null,
+      };
+    }
+
+    if (parsed.kind === 'qr') {
+      if (
+        (parsed.eventCode && parsed.eventCode !== booking.eventCode.toUpperCase()) ||
+        (parsed.email && parsed.email !== booking.userEmail.toLowerCase())
+      ) {
+        return {
+          valid: false,
+          status: 'mismatch',
+          message: 'Pass payload does not match the booking record.',
+          booking: null,
+        };
+      }
+    }
+
+    if (booking.status === 'cancelled') {
+      return {
+        valid: false,
+        status: 'cancelled',
+        message: 'This booking was cancelled and is not valid for entry.',
+        booking,
+      };
+    }
+
+    if (booking.checkedInAtIso) {
+      return {
+        valid: false,
+        status: 'already_checked_in',
+        message: 'This pass has already been checked in.',
+        booking,
+      };
+    }
+
+    if (markCheckedIn) {
+      const checked = await this.bookingStore.markBookingCheckedIn(booking.id, actorUid);
+      return {
+        valid: true,
+        status: 'checked_in',
+        message: 'Entry verified and attendee checked in.',
+        booking: checked,
+      };
+    }
+
+    return {
+      valid: true,
+      status: 'valid',
+      message: 'Valid confirmed pass ready for entry.',
+      booking,
+    };
+  }
+
+  async getAdminOverview(actorUid: string): Promise<AdminDashboardOverview> {
+    await this.assertAdmin(actorUid);
 
     const [events, bookings] = await Promise.all([
       this.eventStore.listEvents(),

@@ -181,4 +181,94 @@ describe('Express API Integration Tests (Supertest TDD)', () => {
     expect(goldBook.body.booking.entryQrPayload).toContain('TIER-50');
     expect(goldBook.body.booking.entryQrPayload).toContain('GOLD');
   });
+
+  it('enforces admin booking prohibition, supports custom tiers + Google Maps links, event attendee lists, and QR check-in', async () => {
+    const adminLogin = await request(app).post('/api/auth/login').send({
+      email: 'admin@stagepass.local',
+      password: 'Admin@123',
+    });
+    const adminToken = adminLogin.body.token as string;
+
+    const createEvt = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'MAPS-99',
+        title: 'Terrace Vinyl Night',
+        venue: 'Bandstand Amphitheatre',
+        googleMapsUrl: 'https://maps.google.com/?q=Bandstand+Mumbai',
+        category: 'concert',
+        description: 'Sunset vinyl showcase.',
+        dateTimeIso: futureIso(6),
+        ticketPricePaise: 80000,
+        ticketTiers: [
+          { id: 'standing', name: 'Standing Patio', pricePaise: 80000 },
+          { id: 'cabana', name: 'VIP Cabana', pricePaise: 320000 },
+        ],
+        totalSeats: 30,
+      });
+    expect(createEvt.status).toBe(201);
+    expect(createEvt.body.event.googleMapsUrl).toBe('https://maps.google.com/?q=Bandstand+Mumbai');
+    expect(createEvt.body.event.ticketTiers).toHaveLength(2);
+    const eventId = createEvt.body.event.id as string;
+
+    // Admin attempting to book is rejected with 403
+    const adminBook = await request(app)
+      .post('/api/bookings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ eventId, tickets: 1, tier: 'standing' });
+    expect(adminBook.status).toBe(403);
+    expect(adminBook.body.code).toBe('ADMIN_CANNOT_BOOK');
+
+    // Normal user books VIP Cabana
+    const userReg = await request(app).post('/api/auth/register').send({
+      displayName: 'Sanya Kapoor',
+      email: 'sanya@example.com',
+      password: 'Password123',
+    });
+    const userToken = userReg.body.token as string;
+
+    const userBook = await request(app)
+      .post('/api/bookings')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ eventId, tickets: 2, tier: 'cabana' });
+    expect(userBook.status).toBe(201);
+    expect(userBook.body.booking.tierName).toBe('VIP Cabana');
+    expect(userBook.body.booking.totalPricePaise).toBe(640000);
+
+    // Event bookings route requires admin
+    const userListEventBookings = await request(app)
+      .get(`/api/events/${eventId}/bookings`)
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(userListEventBookings.status).toBe(403);
+
+    const adminListEventBookings = await request(app)
+      .get(`/api/events/${eventId}/bookings`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminListEventBookings.status).toBe(200);
+    expect(adminListEventBookings.body.bookings).toHaveLength(1);
+    expect(adminListEventBookings.body.bookings[0].userName).toBe('Sanya Kapoor');
+
+    // QR verification requires admin
+    const qrPayload = userBook.body.booking.entryQrPayload as string;
+    const userQrAttempt = await request(app)
+      .post('/api/bookings/verify-qr')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ payload: qrPayload, markCheckedIn: true });
+    expect(userQrAttempt.status).toBe(403);
+
+    const adminCheckIn = await request(app)
+      .post('/api/bookings/verify-qr')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ payload: qrPayload, markCheckedIn: true });
+    expect(adminCheckIn.status).toBe(200);
+    expect(adminCheckIn.body.status).toBe('checked_in');
+
+    const duplicateScan = await request(app)
+      .post('/api/bookings/verify-qr')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ payload: qrPayload, markCheckedIn: true });
+    expect(duplicateScan.status).toBe(200);
+    expect(duplicateScan.body.status).toBe('already_checked_in');
+  });
 });

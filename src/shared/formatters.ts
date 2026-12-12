@@ -34,7 +34,18 @@ export function formatEventTime(iso: string, locale: 'en' | 'hi'): string {
   }).format(date);
 }
 
-export function buildGoogleMapsUrl(location: string): string {
+export function buildGoogleMapsUrl(location: string, customUrl?: string): string {
+  const custom = (customUrl ?? '').trim();
+  if (custom && /^https?:\/\//i.test(custom)) {
+    try {
+      const parsed = new URL(custom);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.toString();
+      }
+    } catch {
+      // Fallback to venue search
+    }
+  }
   const trimmed = location.trim();
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
 }

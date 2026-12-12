@@ -53,14 +53,14 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2.5 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
     >
-      <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200">
-          <h2 id="settings-modal-title" className="font-display text-lg font-bold text-slate-900">
+      <div className="bg-white border border-slate-300 rounded-xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+        <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-5 border-b border-slate-200">
+          <h2 id="settings-modal-title" className="font-display text-base sm:text-lg font-bold text-slate-900">
             {t.settings.title}
           </h2>
           <button
@@ -73,8 +73,8 @@ export function SettingsModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
-          <section className="space-y-3 pb-5 border-b border-slate-200">
+        <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
+          <section className="space-y-3 pb-4 sm:pb-5 border-b border-slate-200">
             <div className="flex items-center justify-between gap-4">
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                 <Globe className="w-4 h-4 text-blue-700" aria-hidden="true" />

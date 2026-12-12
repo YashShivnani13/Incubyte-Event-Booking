@@ -5,6 +5,7 @@ import type {
   EventRecord,
   EventSearchFilters,
   PublicUser,
+  QrVerificationResult,
   TicketTier,
   UpdateEventInput,
 } from '../../shared/types.ts';
@@ -36,6 +37,8 @@ export interface IApiClient {
 
   bookTickets(eventId: string, tickets: number, tier?: TicketTier): Promise<BookingRecord>;
   listMyBookings(): Promise<BookingRecord[]>;
+  listEventBookings(eventId: string): Promise<BookingRecord[]>;
+  verifyEntryQr(payload: string, markCheckedIn?: boolean): Promise<QrVerificationResult>;
   cancelBooking(bookingId: string): Promise<BookingRecord>;
   getAdminOverview(): Promise<AdminDashboardOverview>;
 }

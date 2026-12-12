@@ -7,12 +7,15 @@ import {
   type EventRecord,
   type EventSearchFilters,
   type PublicUser,
+  type QrVerificationResult,
   type TicketTier,
   type UpdateEventInput,
 } from '../../shared/types.ts';
 import {
+  buildDefaultTicketTiers,
   buildEntryQrPayload,
-  calculateTicketBill,
+  calculateEventTierBill,
+  parseEntryQrPayload,
   validateDisplayName,
   validateEmail,
   validateEventInput,
@@ -59,6 +62,15 @@ export function createInMemoryApiClient(): IApiClient {
     createdAtIso: now,
     updatedAtIso: now,
   };
+  const yashAdmin: InMemoryUser = {
+    uid: 'seed-yash-admin',
+    email: 'yash@admin.com',
+    displayName: 'Yash Admin',
+    role: 'admin',
+    password: 'yash@admin.com',
+    createdAtIso: now,
+    updatedAtIso: now,
+  };
   const attendee: InMemoryUser = {
     uid: 'seed-user',
     email: 'user@stagepass.local',
@@ -69,6 +81,7 @@ export function createInMemoryApiClient(): IApiClient {
     updatedAtIso: now,
   };
   users.set(admin.uid, admin);
+  users.set(yashAdmin.uid, yashAdmin);
   users.set(attendee.uid, attendee);
 
   const seedEvents: Required<CreateEventInput>[] = [
@@ -76,22 +89,32 @@ export function createInMemoryApiClient(): IApiClient {
       eventCode: 'MUM-CON-101',
       title: 'Monsoon Strings & Acoustic Evening',
       venue: 'Jio World Garden, Mumbai',
+      googleMapsUrl: '',
+      stageLineup: 'Rohan & The Acoustic Ensemble · Aarti Kulkarni (Vocals) · Kabir Deshmukh (Sarod)',
+      venueAbout:
+        'Open-air landscaped concert lawn at Bandra Kurla Complex with tiered lawn seating and acoustic canopies.',
       category: 'concert',
       description: 'Two-hour open-air acoustic set featuring Hindustani folk fusion and strings.',
       imageUrl: DEFAULT_CATEGORY_IMAGES.concert,
       dateTimeIso: daysAheadIso(6),
       ticketPricePaise: 249900,
+      ticketTiers: buildDefaultTicketTiers(249900),
       totalSeats: 180,
     },
     {
       eventCode: 'DEL-SPT-303',
       title: 'North Zone Night Football Cup',
       venue: 'Jawaharlal Nehru Stadium, New Delhi',
+      googleMapsUrl: '',
+      stageLineup: 'Delhi United FC vs. Chandigarh Rovers XI (Knockout Quarter-Final)',
+      venueAbout:
+        'Floodlit stadium bowl on Lodhi Road with covered midfield lower stands and metro gate access.',
       category: 'sports',
       description: 'Ninety-minute knockout football fixture under floodlights.',
       imageUrl: DEFAULT_CATEGORY_IMAGES.sports,
       dateTimeIso: daysAheadIso(15),
       ticketPricePaise: 99900,
+      ticketTiers: buildDefaultTicketTiers(99900),
       totalSeats: 320,
     },
   ];
@@ -318,6 +341,9 @@ export function createInMemoryApiClient(): IApiClient {
     async bookTickets(eventId, tickets, tierRaw: TicketTier = 'silver') {
       try {
         const user = requireCurrentUser();
+        if (user.role === 'admin') {
+          throw new ApiRequestError(403, 'ADMIN_CANNOT_BOOK', 'Administrators cannot book tickets.');
+        }
         const evt = events.get(eventId);
         if (!evt) {
           throw new ApiRequestError(404, 'EVENT_NOT_FOUND', 'Event not found.');
@@ -326,8 +352,8 @@ export function createInMemoryApiClient(): IApiClient {
           throw new ApiRequestError(400, 'PAST_EVENT', 'Past event.');
         }
         validateTicketCount(tickets, evt.seatsAvailable);
-        const tier = validateTicketTier(tierRaw);
-        const bill = calculateTicketBill(evt.ticketPricePaise, tier, tickets);
+        const tierId = validateTicketTier(tierRaw);
+        const bill = calculateEventTierBill(evt, tierId, tickets);
         const stamp = new Date().toISOString();
         events.set(evt.id, { ...evt, seatsAvailable: evt.seatsAvailable - tickets, updatedAtIso: stamp });
         const bookingId = nextId('bkg');
@@ -340,10 +366,12 @@ export function createInMemoryApiClient(): IApiClient {
           eventCode: evt.eventCode,
           eventTitle: evt.title,
           eventVenue: evt.venue,
+          ...(evt.googleMapsUrl ? { eventGoogleMapsUrl: evt.googleMapsUrl } : {}),
           eventCategory: evt.category,
           eventDateTimeIso: evt.dateTimeIso,
           tickets,
           tier: bill.tier,
+          tierName: bill.tierName,
           unitPricePaise: bill.unitPricePaise,
           subtotalPaise: bill.subtotalPaise,
           convenienceFeePaise: bill.convenienceFeePaise,
@@ -358,6 +386,8 @@ export function createInMemoryApiClient(): IApiClient {
           status: 'confirmed',
           createdAtIso: stamp,
           cancelledAtIso: null,
+          checkedInAtIso: null,
+          checkedInBy: null,
         };
         bookings.set(booking.id, booking);
         return booking;
@@ -369,6 +399,104 @@ export function createInMemoryApiClient(): IApiClient {
     async listMyBookings() {
       const user = requireCurrentUser();
       return Array.from(bookings.values()).filter((b) => b.userId === user.uid);
+    },
+
+    async listEventBookings(eventId) {
+      requireAdminUser();
+      if (!events.has(eventId)) {
+        throw new ApiRequestError(404, 'EVENT_NOT_FOUND', 'Event not found.');
+      }
+      return Array.from(bookings.values())
+        .filter((b) => b.eventId === eventId)
+        .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso));
+    },
+
+    async verifyEntryQr(payload, markCheckedIn = false): Promise<QrVerificationResult> {
+      const adminUser = requireAdminUser();
+      const parsed = parseEntryQrPayload(payload);
+      if (parsed.kind === 'invalid') {
+        return {
+          valid: false,
+          status: 'invalid_format',
+          message: 'Unrecognized QR pass format.',
+          booking: null,
+        };
+      }
+
+      let booking: BookingRecord | null = null;
+      if (parsed.kind === 'qr' || parsed.kind === 'booking_id') {
+        booking = bookings.get(parsed.bookingId) ?? null;
+      } else if (parsed.kind === 'pass_code') {
+        for (const candidate of bookings.values()) {
+          if (candidate.id.replace(/^bkg_/, '').toLowerCase().startsWith(parsed.shortId)) {
+            booking = candidate;
+            break;
+          }
+        }
+      }
+
+      if (!booking) {
+        return {
+          valid: false,
+          status: 'not_found',
+          message: 'No matching booking found for this pass.',
+          booking: null,
+        };
+      }
+
+      if (parsed.kind === 'qr') {
+        if (
+          (parsed.eventCode && parsed.eventCode !== booking.eventCode.toUpperCase()) ||
+          (parsed.email && parsed.email !== booking.userEmail.toLowerCase())
+        ) {
+          return {
+            valid: false,
+            status: 'mismatch',
+            message: 'Pass payload does not match the booking record.',
+            booking: null,
+          };
+        }
+      }
+
+      if (booking.status === 'cancelled') {
+        return {
+          valid: false,
+          status: 'cancelled',
+          message: 'This booking was cancelled and is not valid for entry.',
+          booking,
+        };
+      }
+
+      if (booking.checkedInAtIso) {
+        return {
+          valid: false,
+          status: 'already_checked_in',
+          message: 'This pass has already been checked in.',
+          booking,
+        };
+      }
+
+      if (markCheckedIn) {
+        const updated: BookingRecord = {
+          ...booking,
+          checkedInAtIso: new Date().toISOString(),
+          checkedInBy: adminUser.uid,
+        };
+        bookings.set(booking.id, updated);
+        return {
+          valid: true,
+          status: 'checked_in',
+          message: 'Entry verified and attendee checked in.',
+          booking: updated,
+        };
+      }
+
+      return {
+        valid: true,
+        status: 'valid',
+        message: 'Valid confirmed pass ready for entry.',
+        booking,
+      };
     },
 
     async cancelBooking(bookingId) {

@@ -26,8 +26,8 @@ export function AuthPage() {
 
   if (!authReady) {
     return (
-      <main className="min-h-screen w-full bg-[#F1F5F9] flex items-center justify-center p-6">
-        <div className="w-full max-w-[1000px] h-[570px] bg-white border border-slate-300 rounded-[20px] animate-pulse" />
+      <main className="min-h-screen w-full stagepass-doodle-bg flex items-center justify-center p-3 sm:p-6">
+        <div className="w-full max-w-[1000px] h-[440px] sm:h-[570px] bg-white border border-slate-300 rounded-[14px] sm:rounded-[20px] animate-pulse" />
       </main>
     );
   }
@@ -91,12 +91,12 @@ export function AuthPage() {
   const hasLetterAndNumber = /[A-Za-z]/.test(password) && /\d/.test(password);
 
   return (
-    <div className="min-h-screen w-full bg-[#F1F5F9] flex flex-col">
-      <header className="w-full max-w-[1064px] mx-auto px-4 sm:px-8 pt-5 pb-2 flex items-center justify-between gap-4">
-        <span className="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+    <div className="min-h-screen w-full stagepass-doodle-bg flex flex-col">
+      <header className="w-full max-w-[1064px] mx-auto px-3 sm:px-8 pt-3.5 sm:pt-5 pb-1.5 sm:pb-2 flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
           <svg
             viewBox="0 0 28 28"
-            className="w-7 h-7 text-blue-700 shrink-0"
+            className="w-6 h-6 sm:w-7 sm:h-7 text-blue-700 shrink-0"
             fill="none"
             aria-hidden="true"
           >
@@ -114,7 +114,7 @@ export function AuthPage() {
         <LanguageSwitcher />
       </header>
 
-      <div className="flex-1 flex items-center justify-center px-4 py-6 sm:px-8 sm:py-10">
+      <div className="flex-1 flex items-center justify-center px-3 py-4 sm:px-8 sm:py-10">
         <main
           className="stagepass-portal"
           data-mode={portalMode}

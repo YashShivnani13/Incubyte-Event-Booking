@@ -78,20 +78,20 @@ export function EventsPage() {
   }
 
   return (
-    <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
-      <div id="upcoming-events" className="space-y-6">
+    <main className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 sm:space-y-10">
+      <div id="upcoming-events" className="space-y-4 sm:space-y-6">
         <div className="space-y-1">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="font-display text-xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             {t.events.pageTitle}
           </h1>
-          <p className="text-sm text-slate-600">{t.events.pageSubtitle}</p>
+          <p className="text-xs sm:text-sm text-slate-600">{t.events.pageSubtitle}</p>
         </div>
 
       <section
         aria-label={t.events.filtersToggle}
-        className="bg-white border border-slate-300 rounded-xl p-4 space-y-4"
+        className="bg-white border border-slate-300 rounded-xl p-3 sm:p-4 space-y-3 sm:space-y-4"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 sm:gap-3">
           <div className="relative flex-1 flex items-center">
             <Search
               className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none"
@@ -103,17 +103,17 @@ export function EventsPage() {
               placeholder={t.events.searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full min-h-[42px] pl-10 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
+              className="w-full min-h-[42px] pl-10 pr-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-white border border-slate-300 rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-white border border-slate-300 rounded-lg overflow-x-auto no-scrollbar sm:flex-wrap max-w-full">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap min-h-[34px] cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[34px] cursor-pointer ${
                   category === cat
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -199,13 +199,13 @@ export function EventsPage() {
       </section>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6" aria-busy="true">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-80 bg-white border border-slate-300 rounded-xl animate-pulse" />
+            <div key={n} className="h-72 sm:h-80 bg-white border border-slate-300 rounded-xl animate-pulse" />
           ))}
         </div>
       ) : events.length === 0 ? (
-        <section className="bg-white border border-slate-300 rounded-xl p-10 text-center space-y-3">
+        <section className="bg-white border border-slate-300 rounded-xl p-6 sm:p-10 text-center space-y-3">
           <h2 className="font-display text-lg font-semibold text-slate-900">
             {t.events.emptyTitle}
           </h2>
@@ -219,7 +219,7 @@ export function EventsPage() {
           </button>
         </section>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {events.map((evt) => (
             <EventCard key={evt.id} event={evt} />
           ))}

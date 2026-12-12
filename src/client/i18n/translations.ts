@@ -9,6 +9,7 @@ export interface TranslationCatalog {
   nav: {
     events: string;
     bookings: string;
+    qrScanner: string;
     adminDashboard: string;
     settings: string;
     signOut: string;
@@ -83,9 +84,13 @@ export interface TranslationCatalog {
     soldOut: string;
     perTicket: string;
     viewAndBook: string;
+    viewAndEdit: string;
+    startingFrom: string;
     emptyTitle: string;
     emptyBody: string;
     loading: string;
+    showGuideMore: string;
+    hideGuideMore: string;
   };
   details: {
     backToEvents: string;
@@ -108,13 +113,13 @@ export interface TranslationCatalog {
     >;
     selectTier: string;
     tiers: Record<
-      TicketTier,
+      'silver' | 'gold' | 'vip',
       {
         name: string;
         multiplierLabel: string;
       }
     >;
-    tierPerksByCategory: Record<EventCategory, Record<TicketTier, string>>;
+    tierPerksByCategory: Record<EventCategory, Record<'silver' | 'gold' | 'vip', string>>;
     selectTickets: string;
     decreaseTickets: string;
     increaseTickets: string;
@@ -132,6 +137,45 @@ export interface TranslationCatalog {
     soldOutMessage: string;
     pastEventMessage: string;
     notFound: string;
+    adminPanelTitle: string;
+    adminCannotBookNote: string;
+    editThisEvent: string;
+    adjustEventSeats: string;
+    eventSummaryBookedSeats: string;
+    eventSummaryRevenue: string;
+    attendeesHeading: string;
+    attendeesFilterAll: string;
+    attendeesFilterConfirmed: string;
+    attendeesFilterCancelled: string;
+    attendeesEmpty: string;
+    colAttendee: string;
+    colTier: string;
+    colSeats: string;
+    colAmount: string;
+    colStatus: string;
+    checkedInLabel: string;
+    notCheckedInLabel: string;
+    startTimingLabel: string;
+    startsAtLabel: string;
+    takingStageHeading: string;
+    aboutVenueHeading: string;
+    thingsToKnowHeading: string;
+    moreInfoHeading: string;
+    termsTab: string;
+    faqsTab: string;
+    ticketBooked: {
+      heading: string;
+      subtitle: string;
+      confirmedStamp: string;
+      passHolderLabel: string;
+      totalPaidLabel: string;
+      stubTitle: string;
+      tearHint: string;
+      tearResetHint: string;
+      replayAnimation: string;
+      viewMyBookings: string;
+      browseMoreEvents: string;
+    };
   };
   bookings: {
     pageTitle: string;
@@ -178,26 +222,43 @@ export interface TranslationCatalog {
     colPrice: string;
     colSeats: string;
     colActions: string;
+    viewEventDetails: string;
     editEvent: string;
     adjustSeats: string;
     deleteEvent: string;
     emptyEvents: string;
     emptyBookings: string;
     colAttendee: string;
+    colTier: string;
     colTickets: string;
     colTotal: string;
     colStatus: string;
+    colBookedSeats: string;
+    filterByEvent: string;
     modalCreateTitle: string;
     modalEditTitle: string;
     fieldCode: string;
     fieldTitle: string;
     fieldVenue: string;
+    fieldGoogleMapsUrl: string;
+    fieldGoogleMapsPlaceholder: string;
     fieldCategory: string;
     fieldDate: string;
     fieldPriceInr: string;
     fieldTotalSeats: string;
     fieldDescription: string;
+    fieldStageLineup: string;
+    fieldStageLineupPlaceholder: string;
+    fieldVenueAbout: string;
+    fieldVenueAboutPlaceholder: string;
     fieldImageUrl: string;
+    tiersSectionHeading: string;
+    tiersSectionHint: string;
+    addTierButton: string;
+    removeTierButton: string;
+    tierNamePlaceholder: string;
+    tierPriceLabel: string;
+    tierDescPlaceholder: string;
     cancel: string;
     publishEvent: string;
     saveChanges: string;
@@ -215,6 +276,33 @@ export interface TranslationCatalog {
     eventUpdatedToast: string;
     seatsUpdatedToast: string;
     eventDeletedToast: string;
+    scanner: {
+      pageTitle: string;
+      pageSubtitle: string;
+      startCamera: string;
+      stopCamera: string;
+      uploadQrImage: string;
+      manualPlaceholder: string;
+      verifyButton: string;
+      verifying: string;
+      autoCheckInLabel: string;
+      checkInButton: string;
+      checkingIn: string;
+      cameraUnavailable: string;
+      cameraPermissionDenied: string;
+      cameraNotFound: string;
+      cameraInUse: string;
+      cameraUnsupported: string;
+      startingCamera: string;
+      qrNotDetectedInImage: string;
+      recentScansHeading: string;
+      recentScansEmpty: string;
+      statusValid: string;
+      statusCheckedIn: string;
+      statusAlreadyCheckedIn: string;
+      statusCancelled: string;
+      statusInvalid: string;
+    };
   };
   platformNumbers: {
     heading: string;
@@ -284,6 +372,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     nav: {
       events: 'Events',
       bookings: 'My Bookings',
+      qrScanner: 'QR Scanner',
       adminDashboard: 'Admin Dashboard',
       settings: 'Settings',
       signOut: 'Sign Out',
@@ -365,9 +454,13 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       soldOut: 'Sold Out',
       perTicket: 'per ticket',
       viewAndBook: 'View & Book',
+      viewAndEdit: 'View & Edit',
+      startingFrom: 'From',
       emptyTitle: 'No matching upcoming events',
       emptyBody: 'Try adjusting your search keywords, category, date range, or price filter.',
       loading: 'Loading upcoming events...',
+      showGuideMore: 'Things to Know & More (T&C, FAQs)',
+      hideGuideMore: 'Hide Event Guide',
     },
     details: {
       backToEvents: 'Back to Events',
@@ -452,10 +545,50 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       totalLabel: 'Total Payable',
       bookButton: (count) => `Book ${count} ${count === 1 ? 'Ticket' : 'Tickets'}`,
       bookingInProgress: 'Confirming booking...',
-      bookingSuccess: 'Tickets booked! Opening your bookings.',
+      bookingSuccess: 'Tickets confirmed! Your digital pass is ready.',
       soldOutMessage: 'All seats for this event have been booked.',
       pastEventMessage: 'Booking is closed because this event has already started.',
       notFound: 'Event could not be found.',
+      adminPanelTitle: 'Admin Event Controls',
+      adminCannotBookNote:
+        'Administrators can edit this event and review attendee bookings here. Ticket booking is available to attendee accounts only.',
+      editThisEvent: 'Edit Event',
+      adjustEventSeats: 'Adjust Seats',
+      eventSummaryBookedSeats: 'Booked Seats',
+      eventSummaryRevenue: 'Confirmed Revenue',
+      attendeesHeading: 'Booked Attendees & Seats',
+      attendeesFilterAll: 'All',
+      attendeesFilterConfirmed: 'Confirmed',
+      attendeesFilterCancelled: 'Cancelled',
+      attendeesEmpty: 'No bookings have been placed for this event yet.',
+      colAttendee: 'Attendee',
+      colTier: 'Tier',
+      colSeats: 'Seats',
+      colAmount: 'Amount',
+      colStatus: 'Status',
+      checkedInLabel: 'Checked In',
+      notCheckedInLabel: 'Pending Entry',
+      startTimingLabel: 'Start Timing',
+      startsAtLabel: 'Starts',
+      takingStageHeading: "Who's Taking the Stage",
+      aboutVenueHeading: 'About the Venue',
+      thingsToKnowHeading: 'Things to Know',
+      moreInfoHeading: 'More',
+      termsTab: 'Terms & Conditions',
+      faqsTab: 'FAQs',
+      ticketBooked: {
+        heading: 'Ticket Confirmed!',
+        subtitle: 'Your digital pass is printed and saved in My Bookings.',
+        confirmedStamp: 'Confirmed Pass',
+        passHolderLabel: 'Pass Holder',
+        totalPaidLabel: 'Total Paid',
+        stubTitle: 'Admit Gate Stub',
+        tearHint: 'Tap stub to preview tear',
+        tearResetHint: 'Stub detached · Tap to reset',
+        replayAnimation: 'Replay Animation',
+        viewMyBookings: 'View My Bookings',
+        browseMoreEvents: 'Browse More Events',
+      },
     },
     bookings: {
       pageTitle: 'My Bookings',
@@ -502,26 +635,43 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       colPrice: 'Price',
       colSeats: 'Available / Total',
       colActions: 'Actions',
+      viewEventDetails: 'View Details',
       editEvent: 'Edit Event',
       adjustSeats: 'Adjust Seats',
       deleteEvent: 'Delete Event',
       emptyEvents: 'No events match your search.',
       emptyBookings: 'No bookings have been placed yet.',
       colAttendee: 'Attendee',
+      colTier: 'Tier',
       colTickets: 'Tickets',
       colTotal: 'Amount',
       colStatus: 'Status',
+      colBookedSeats: 'Booked',
+      filterByEvent: 'All Events',
       modalCreateTitle: 'Create Event',
       modalEditTitle: 'Update Event Information',
       fieldCode: 'Event Code',
       fieldTitle: 'Event Title',
       fieldVenue: 'Venue',
+      fieldGoogleMapsUrl: 'Google Maps Location Link (optional)',
+      fieldGoogleMapsPlaceholder: 'https://maps.google.com/?q=...',
       fieldCategory: 'Category',
       fieldDate: 'Date & Time',
-      fieldPriceInr: 'Ticket Price (₹)',
+      fieldPriceInr: 'Base Ticket Price (₹)',
       fieldTotalSeats: 'Total Seats',
       fieldDescription: 'Description',
+      fieldStageLineup: "Who's Taking the Stage (optional)",
+      fieldStageLineupPlaceholder: 'Headliners, speakers, teams, or featured performers...',
+      fieldVenueAbout: 'Location & Seating Notes (optional)',
+      fieldVenueAboutPlaceholder: 'Seating layout, metro/parking access, and venue highlights...',
       fieldImageUrl: 'Image URL (optional)',
+      tiersSectionHeading: 'Ticket Tiers & Prices',
+      tiersSectionHint: 'Define ticket categories and INR prices for attendees.',
+      addTierButton: 'Add Tier',
+      removeTierButton: 'Remove tier',
+      tierNamePlaceholder: 'Tier name (e.g. VIP Lounge)',
+      tierPriceLabel: 'Price (₹)',
+      tierDescPlaceholder: 'Perks or seating note (optional)',
       cancel: 'Cancel',
       publishEvent: 'Publish Event',
       saveChanges: 'Save Changes',
@@ -541,6 +691,39 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       eventUpdatedToast: 'Event details updated.',
       seatsUpdatedToast: 'Seat capacity updated.',
       eventDeletedToast: 'Event deleted.',
+      scanner: {
+        pageTitle: 'Gate QR Scanner',
+        pageSubtitle:
+          'Scan attendee entry passes with your camera, upload a QR image, or enter a Pass ID.',
+        startCamera: 'Start Camera',
+        stopCamera: 'Stop Camera',
+        uploadQrImage: 'Upload QR Image',
+        manualPlaceholder: 'Paste QR payload (STAGEPASS|...) or Pass ID (PASS-...)',
+        verifyButton: 'Verify Pass',
+        verifying: 'Verifying...',
+        autoCheckInLabel: 'Auto check-in on valid scan',
+        checkInButton: 'Admit & Check In',
+        checkingIn: 'Checking in...',
+        cameraUnavailable:
+          'Camera permission was denied or no camera was detected. Use QR image upload or manual Pass ID entry.',
+        cameraPermissionDenied:
+          'Camera access was blocked or denied. Allow camera access in your browser site settings, or use QR image upload or manual Pass ID entry.',
+        cameraNotFound:
+          'No camera was detected on this device. Use QR image upload or manual Pass ID entry.',
+        cameraInUse:
+          'Your camera is currently in use by another app or browser tab. Close it and try again.',
+        cameraUnsupported:
+          'Live camera scanning requires HTTPS and browser camera support. Use QR image upload or manual Pass ID entry.',
+        startingCamera: 'Starting Camera...',
+        qrNotDetectedInImage: 'No QR code was detected in the selected image.',
+        recentScansHeading: 'Recent Gate Scans',
+        recentScansEmpty: 'Verified and checked-in passes will appear here.',
+        statusValid: 'Valid Pass',
+        statusCheckedIn: 'Checked In',
+        statusAlreadyCheckedIn: 'Already Checked In',
+        statusCancelled: 'Cancelled Pass',
+        statusInvalid: 'Invalid Pass',
+      },
     },
     platformNumbers: {
       heading: 'Our Platform in Numbers',
@@ -695,6 +878,16 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       ALREADY_CANCELLED: 'This booking has already been cancelled.',
       HAS_CONFIRMED_BOOKINGS: 'Cannot delete an event that still has confirmed bookings.',
       IMAGE_URL_INVALID: 'Image URL must start with https:// or http://.',
+      MAPS_URL_INVALID: 'Google Maps link must be a valid https:// or http:// URL.',
+      TIERS_INVALID: 'Please define between 1 and 6 ticket tiers.',
+      TIER_NAME_INVALID: 'Each ticket tier name must be between 2 and 60 characters.',
+      ADMIN_CANNOT_BOOK: 'Administrators cannot book tickets.',
+      AUTH_PROVIDER_DISABLED:
+        'Email/Password sign-in is disabled in your authentication console settings. Enable Email/Password sign-in and try again.',
+      USER_DISABLED: 'This account has been disabled.',
+      TOO_MANY_ATTEMPTS: 'Too many failed sign-in attempts. Please wait a moment and try again.',
+      AUTH_SERVICE_UNREACHABLE: 'Unable to reach the authentication service. Please try again.',
+      AUTH_PROVIDER_ERROR: 'Authentication request failed. Please try again.',
       INTERNAL_ERROR: 'Something went wrong. Please try again.',
     },
   },
@@ -705,6 +898,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
     nav: {
       events: 'कार्यक्रम',
       bookings: 'मेरी बुकिंग',
+      qrScanner: 'QR स्कैनर',
       adminDashboard: 'एडमिन डैशबोर्ड',
       settings: 'सेटिंग्स',
       signOut: 'लॉग आउट',
@@ -786,9 +980,13 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       soldOut: 'हाउसफुल',
       perTicket: 'प्रति टिकट',
       viewAndBook: 'विवरण और बुकिंग',
+      viewAndEdit: 'देखें और संपादित करें',
+      startingFrom: 'शुरुआती',
       emptyTitle: 'कोई मिलता-जुलता कार्यक्रम नहीं मिला',
       emptyBody: 'खोज शब्द, श्रेणी, तारीख या मूल्य फ़िल्टर बदलकर पुनः प्रयास करें।',
       loading: 'आगामी कार्यक्रम लोड हो रहे हैं...',
+      showGuideMore: 'जानने योग्य बातें व अधिक (नियम, FAQ)',
+      hideGuideMore: 'विवरण छिपाएं',
     },
     details: {
       backToEvents: 'कार्यक्रमों पर वापस जाएं',
@@ -873,10 +1071,50 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       totalLabel: 'कुल देय राशि',
       bookButton: (count) => `${count} टिकट बुक करें`,
       bookingInProgress: 'बुकिंग की पुष्टि हो रही है...',
-      bookingSuccess: 'टिकट सफलतापूर्वक बुक हो गए! आपकी बुकिंग खुल रही है।',
+      bookingSuccess: 'टिकट पक्के हो गए! आपका डिजिटल पास तैयार है।',
       soldOutMessage: 'इस कार्यक्रम की सभी सीटें बुक हो चुकी हैं।',
       pastEventMessage: 'कार्यक्रम शुरू होने के कारण बुकिंग बंद हो चुकी है।',
       notFound: 'कार्यक्रम नहीं मिला।',
+      adminPanelTitle: 'एडमिन कार्यक्रम नियंत्रण',
+      adminCannotBookNote:
+        'एडमिन यहाँ कार्यक्रम की जानकारी संपादित कर सकते हैं और बुकिंग सूची देख सकते हैं। टिकट बुकिंग केवल दर्शक खातों के लिए है।',
+      editThisEvent: 'कार्यक्रम संपादित करें',
+      adjustEventSeats: 'सीटें बदलें',
+      eventSummaryBookedSeats: 'बुक सीटें',
+      eventSummaryRevenue: 'कुल पुष्ट आय',
+      attendeesHeading: 'बुकिंग करने वाले दर्शक और सीटें',
+      attendeesFilterAll: 'सभी',
+      attendeesFilterConfirmed: 'पुष्ट',
+      attendeesFilterCancelled: 'रद्द',
+      attendeesEmpty: 'इस कार्यक्रम के लिए अभी तक कोई बुकिंग नहीं हुई है।',
+      colAttendee: 'दर्शक',
+      colTier: 'श्रेणी',
+      colSeats: 'सीटें',
+      colAmount: 'राशि',
+      colStatus: 'स्थिति',
+      checkedInLabel: 'चेक-इन पूर्ण',
+      notCheckedInLabel: 'प्रवेश शेष',
+      startTimingLabel: 'शुरू होने का समय',
+      startsAtLabel: 'प्रारंभ',
+      takingStageHeading: 'मंच पर कलाकार / वक्ता',
+      aboutVenueHeading: 'आयोजन स्थल के बारे में',
+      thingsToKnowHeading: 'जानने योग्य बातें',
+      moreInfoHeading: 'अधिक जानकारी',
+      termsTab: 'नियम और शर्तें',
+      faqsTab: 'अक्सर पूछे जाने वाले प्रश्न (FAQs)',
+      ticketBooked: {
+        heading: 'टिकट बुक हो गए!',
+        subtitle: 'आपका डिजिटल प्रवेश पास जारी हो चुका है और मेरी बुकिंग में सुरक्षित है।',
+        confirmedStamp: 'पुष्ट पास',
+        passHolderLabel: 'पास धारक',
+        totalPaidLabel: 'कुल भुगतान',
+        stubTitle: 'प्रवेश द्वार स्टब',
+        tearHint: 'टिकट स्टब झलक के लिए टैप करें',
+        tearResetHint: 'स्टब अलग हुआ · रीसेट करने के लिए टैप करें',
+        replayAnimation: 'एनीमेशन फिर से देखें',
+        viewMyBookings: 'मेरी बुकिंग देखें',
+        browseMoreEvents: 'अन्य कार्यक्रम देखें',
+      },
     },
     bookings: {
       pageTitle: 'मेरी बुकिंग',
@@ -923,26 +1161,43 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       colPrice: 'मूल्य',
       colSeats: 'उपलब्ध / कुल सीटें',
       colActions: 'कार्रवाई',
+      viewEventDetails: 'विवरण देखें',
       editEvent: 'जानकारी बदलें',
       adjustSeats: 'सीटें बदलें',
       deleteEvent: 'हटाएं',
       emptyEvents: 'खोज के अनुसार कोई कार्यक्रम नहीं मिला।',
       emptyBookings: 'अभी तक कोई बुकिंग नहीं हुई है।',
       colAttendee: 'उपयोगकर्ता',
+      colTier: 'श्रेणी',
       colTickets: 'टिकट',
       colTotal: 'राशि',
       colStatus: 'स्थिति',
+      colBookedSeats: 'बुक सीटें',
+      filterByEvent: 'सभी कार्यक्रम',
       modalCreateTitle: 'नया कार्यक्रम बनाएं',
       modalEditTitle: 'कार्यक्रम जानकारी अपडेट करें',
       fieldCode: 'इवेंट कोड',
       fieldTitle: 'कार्यक्रम का नाम',
       fieldVenue: 'स्थान',
+      fieldGoogleMapsUrl: 'Google Maps लोकेशन लिंक (वैकल्पिक)',
+      fieldGoogleMapsPlaceholder: 'https://maps.google.com/?q=...',
       fieldCategory: 'श्रेणी',
       fieldDate: 'तिथि और समय',
-      fieldPriceInr: 'टिकट मूल्य (₹)',
+      fieldPriceInr: 'आधार टिकट मूल्य (₹)',
       fieldTotalSeats: 'कुल सीटें',
       fieldDescription: 'विवरण',
+      fieldStageLineup: 'मंच पर कलाकार / वक्ता (वैकल्पिक)',
+      fieldStageLineupPlaceholder: 'मुख्य कलाकार, वक्ता, टीमें या विशेष अतिथि...',
+      fieldVenueAbout: 'स्थल और बैठने का विवरण (वैकल्पिक)',
+      fieldVenueAboutPlaceholder: 'बैठने की व्यवस्था, मेट्रो/पार्किंग और स्थल की मुख्य सुविधाएं...',
       fieldImageUrl: 'इमेज URL (वैकल्पिक)',
+      tiersSectionHeading: 'टिकट श्रेणियाँ और मूल्य',
+      tiersSectionHint: 'इस कार्यक्रम के लिए टिकट श्रेणियाँ और रुपये में मूल्य तय करें।',
+      addTierButton: 'नई श्रेणी जोड़ें',
+      removeTierButton: 'श्रेणी हटाएं',
+      tierNamePlaceholder: 'श्रेणी का नाम (जैसे VIP लाउंज)',
+      tierPriceLabel: 'मूल्य (₹)',
+      tierDescPlaceholder: 'सुविधाएं / सीट विवरण (वैकल्पिक)',
       cancel: 'रद्द करें',
       publishEvent: 'कार्यक्रम प्रकाशित करें',
       saveChanges: 'बदलाव सहेजें',
@@ -962,6 +1217,39 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       eventUpdatedToast: 'कार्यक्रम की जानकारी अपडेट हो गई।',
       seatsUpdatedToast: 'सीट क्षमता अपडेट हो गई।',
       eventDeletedToast: 'कार्यक्रम हटा दिया गया।',
+      scanner: {
+        pageTitle: 'गेट QR स्कैनर',
+        pageSubtitle:
+          'कैमरे से दर्शकों का एंट्री QR स्कैन करें, QR इमेज अपलोड करें, या पास आईडी दर्ज करें।',
+        startCamera: 'कैमरा चालू करें',
+        stopCamera: 'कैमरा बंद करें',
+        uploadQrImage: 'QR इमेज अपलोड करें',
+        manualPlaceholder: 'QR डेटा (STAGEPASS|...) या पास आईडी (PASS-...) दर्ज करें',
+        verifyButton: 'पास सत्यापित करें',
+        verifying: 'सत्यापन हो रहा है...',
+        autoCheckInLabel: 'मान्य स्कैन पर तुरंत चेक-इन करें',
+        checkInButton: 'प्रवेश दें और चेक-इन करें',
+        checkingIn: 'चेक-इन हो रहा है...',
+        cameraUnavailable:
+          'कैमरा अनुमति नहीं मिली या कैमरा उपलब्ध नहीं है। QR इमेज अपलोड या पास आईडी का उपयोग करें।',
+        cameraPermissionDenied:
+          'कैमरा अनुमति अस्वीकार की गई है। ब्राउज़र साइट सेटिंग्स में कैमरा चालू करें, या QR इमेज अपलोड / पास आईडी का उपयोग करें।',
+        cameraNotFound:
+          'इस डिवाइस पर कोई कैमरा नहीं मिला। QR इमेज अपलोड या पास आईडी का उपयोग करें।',
+        cameraInUse:
+          'आपका कैमरा किसी अन्य ऐप या टैब में उपयोग हो रहा है। उसे बंद करके पुनः प्रयास करें।',
+        cameraUnsupported:
+          'लाइव कैमरा स्कैनिंग के लिए HTTPS और ब्राउज़र कैमरा समर्थन आवश्यक है। QR इमेज अपलोड या पास आईडी का उपयोग करें।',
+        startingCamera: 'कैमरा शुरू हो रहा है...',
+        qrNotDetectedInImage: 'चुनी गई इमेज में कोई QR कोड नहीं मिला।',
+        recentScansHeading: 'हाल के गेट स्कैन',
+        recentScansEmpty: 'सत्यापित और चेक-इन किए गए पास यहाँ दिखाई देंगे।',
+        statusValid: 'मान्य पास',
+        statusCheckedIn: 'चेक-इन पूर्ण',
+        statusAlreadyCheckedIn: 'पहले से चेक-इन',
+        statusCancelled: 'रद्द पास',
+        statusInvalid: 'अमान्य पास',
+      },
     },
     platformNumbers: {
       heading: 'आंकड़ों में हमारा मंच',
@@ -1116,6 +1404,16 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       ALREADY_CANCELLED: 'यह बुकिंग पहले ही रद्द की जा चुकी है।',
       HAS_CONFIRMED_BOOKINGS: 'जिस कार्यक्रम में पुष्ट बुकिंग हैं, उसे हटाया नहीं जा सकता।',
       IMAGE_URL_INVALID: 'इमेज URL https:// या http:// से शुरू होना चाहिए।',
+      MAPS_URL_INVALID: 'Google Maps लिंक https:// या http:// से शुरू होने वाला मान्य URL होना चाहिए।',
+      TIERS_INVALID: 'कृपया 1 से 6 टिकट श्रेणियाँ तय करें।',
+      TIER_NAME_INVALID: 'प्रत्येक टिकट श्रेणी का नाम 2 से 60 अक्षरों का होना चाहिए।',
+      ADMIN_CANNOT_BOOK: 'एडमिन खाते से टिकट बुक नहीं किए जा सकते।',
+      AUTH_PROVIDER_DISABLED:
+        'प्रमाणीकरण कंसोल में ईमेल/पासवर्ड साइन-इन बंद है। कृपया ईमेल/पासवर्ड विकल्प चालू करें और पुनः प्रयास करें।',
+      USER_DISABLED: 'यह खाता बंद कर दिया गया है।',
+      TOO_MANY_ATTEMPTS: 'बहुत अधिक असफल प्रयास। कृपया कुछ क्षण बाद पुनः प्रयास करें।',
+      AUTH_SERVICE_UNREACHABLE: 'प्रमाणीकरण सेवा से संपर्क नहीं हो पा रहा है। कृपया पुनः प्रयास करें।',
+      AUTH_PROVIDER_ERROR: 'प्रमाणीकरण अनुरोध विफल रहा। कृपया पुनः प्रयास करें।',
       INTERNAL_ERROR: 'कुछ गड़बड़ हो गई। कृपया पुनः प्रयास करें।',
     },
   },

@@ -401,3 +401,61 @@ in my bookings and events the date and time should be highlighted in solid colou
 no not highlight like this just change the font colour to a solid colour like red and for location u can decide what looks best
 ```
 
+## Prompt 15 — 2026-12-12T08:15:00-08:00
+```text
+when admin creates a event he should be able to add location link of google maps, define different ticket tiers and its prices. in events admin should not be able to book ticket he can see the event from there and in place of view and book it should be view and edit. he can edit events from there. and he can see details of each event with who has booked which event and how many seats. and in place of my bookings in admin there should be qr scanner where he can scan the qr of users.
+```
+
+## Prompt 16 — 2026-12-12T08:40:00-08:00
+```text
+my app is already connected with firebase but when i am trying to login in it shows wrong email/password why??
+```
+
+## Prompt 17 — 2026-12-12T08:52:00-08:00
+```text
+i want to switch login/registration to use Firebase Authentication
+```
+
+## Prompt 18 — 2026-12-12T09:05:00-08:00
+```text
+is firebase connected now??
+```
+
+## Prompt 19 — 2026-12-12T09:18:00-08:00
+```text
+connect firebase authentication. 
+
+and in qr scanner camera is not working its showing this error Camera permission was denied or no camera was detected. Use QR image upload or manual Pass ID entry.
+```
+
+## Prompt 20 — 2026-12-12T09:42:30-08:00
+```text
+in events view each event should have who's taking the stage, about the venue, start timing of event (should be easily visible), things to know, more (terms & conditions, faqs)
+
+and make whole whole app optimized for mobile for big divs make it small and fit them in
+```
+
+## Prompt 21 — 2026-12-12T09:49:51-08:00
+```text
+save my last prompt in prompts.md and do same now for all the prompts except this one
+
+i want to login in as admin yash@admin.com with this same as password how can i do that and i get admin role
+```
+
+## Prompt 22 — 2026-12-12T09:55:48-08:00
+```text
+Who's Taking the Stage, About the Venue, and other should not be visible on event card
+```
+
+## Prompt 23 — 2026-12-12T10:13:06-08:00
+```text
+the background looks empty and dull use cool doodles in this white background to make it look attractive don't use doodles that look like ai you can take external reference.
+
+when user books ticket he should get a ticket booked screen that impresses him with a good animation take external refrences
+```
+
+## Prompt 24 — 2026-12-12T11:10:42-08:00
+```text
+add recent prompts in prompts.md and i want to push this repo in github give a commit msg
+```
+

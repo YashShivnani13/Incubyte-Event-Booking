@@ -4,9 +4,16 @@ export type EventCategory = 'concert' | 'conference' | 'sports' | 'theatre';
 
 export type BookingStatus = 'confirmed' | 'cancelled';
 
-export type TicketTier = 'silver' | 'gold' | 'vip';
+export type TicketTier = 'silver' | 'gold' | 'vip' | (string & {});
 
-export const TICKET_TIER_MULTIPLIERS: Record<TicketTier, number> = {
+export interface EventTicketTier {
+  id: string;
+  name: string;
+  pricePaise: number;
+  description?: string;
+}
+
+export const TICKET_TIER_MULTIPLIERS: Record<'silver' | 'gold' | 'vip', number> = {
   silver: 1,
   gold: 1.5,
   vip: 2.2,
@@ -30,11 +37,15 @@ export interface EventRecord {
   eventCode: string;
   title: string;
   venue: string;
+  googleMapsUrl?: string;
+  stageLineup?: string;
+  venueAbout?: string;
   category: EventCategory;
   description: string;
   imageUrl: string;
   dateTimeIso: string;
   ticketPricePaise: number;
+  ticketTiers?: EventTicketTier[];
   totalSeats: number;
   seatsAvailable: number;
   createdBy: string;
@@ -46,11 +57,15 @@ export interface CreateEventInput {
   eventCode: string;
   title: string;
   venue: string;
+  googleMapsUrl?: string;
+  stageLineup?: string;
+  venueAbout?: string;
   category: EventCategory;
   description: string;
   imageUrl?: string;
   dateTimeIso: string;
   ticketPricePaise: number;
+  ticketTiers?: EventTicketTier[];
   totalSeats: number;
 }
 
@@ -58,11 +73,15 @@ export interface UpdateEventInput {
   eventCode?: string;
   title?: string;
   venue?: string;
+  googleMapsUrl?: string;
+  stageLineup?: string;
+  venueAbout?: string;
   category?: EventCategory;
   description?: string;
   imageUrl?: string;
   dateTimeIso?: string;
   ticketPricePaise?: number;
+  ticketTiers?: EventTicketTier[];
 }
 
 export interface EventSearchFilters {
@@ -83,10 +102,12 @@ export interface BookingRecord {
   eventCode: string;
   eventTitle: string;
   eventVenue: string;
+  eventGoogleMapsUrl?: string;
   eventCategory: EventCategory;
   eventDateTimeIso: string;
   tickets: number;
   tier?: TicketTier;
+  tierName?: string;
   unitPricePaise: number;
   subtotalPaise?: number;
   convenienceFeePaise?: number;
@@ -95,6 +116,24 @@ export interface BookingRecord {
   status: BookingStatus;
   createdAtIso: string;
   cancelledAtIso: string | null;
+  checkedInAtIso?: string | null;
+  checkedInBy?: string | null;
+}
+
+export type QrVerificationStatus =
+  | 'valid'
+  | 'checked_in'
+  | 'already_checked_in'
+  | 'cancelled'
+  | 'not_found'
+  | 'invalid_format'
+  | 'mismatch';
+
+export interface QrVerificationResult {
+  valid: boolean;
+  status: QrVerificationStatus;
+  message: string;
+  booking: BookingRecord | null;
 }
 
 export interface AdminDashboardOverview {
