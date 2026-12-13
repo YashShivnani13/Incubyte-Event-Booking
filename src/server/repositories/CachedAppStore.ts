@@ -1,14 +1,16 @@
 import type {
+  AdminOverviewStats,
   BookingRecord,
   CreateEventInput,
   EventRecord,
+  PaginationPageInfo,
   PublicUser,
   StoredUserRecord,
   TicketTier,
   UpdateEventInput,
   UserRole,
 } from '../../shared/types.ts';
-import type { IAppStore } from './interfaces.ts';
+import type { AtomicCheckInResult, IAppStore } from './interfaces.ts';
 
 interface CacheEntry<T> {
   value: T;
@@ -84,6 +86,14 @@ export class CachedAppStore implements IAppStore {
     return task;
   }
 
+  private getCachedValue<T>(key: string): T | undefined {
+    const existing = this.entries.get(key) as CacheEntry<T> | undefined;
+    if (existing && existing.expiresAt > this.now()) {
+      return existing.value;
+    }
+    return undefined;
+  }
+
   private setEntry<T>(key: string, value: T, ttlMs: number): void {
     if (ttlMs > 0) {
       this.entries.set(key, { value, expiresAt: this.now() + ttlMs });
@@ -140,6 +150,7 @@ export class CachedAppStore implements IAppStore {
     displayName: string;
     role: UserRole;
     passwordHash?: string;
+    skipDuplicateCheck?: boolean;
   }): Promise<StoredUserRecord> {
     const created = await this.inner.createUser(params);
     this.cacheUser(created);
@@ -149,15 +160,18 @@ export class CachedAppStore implements IAppStore {
   async updateUserProfile(
     uid: string,
     params: { displayName: string },
+    knownRecord?: StoredUserRecord,
   ): Promise<StoredUserRecord> {
-    const updated = await this.inner.updateUserProfile(uid, params);
+    const cached = knownRecord ?? this.getCachedValue<StoredUserRecord | null>(`user:id:${uid}`) ?? undefined;
+    const updated = await this.inner.updateUserProfile(uid, params, cached);
     this.cacheUser(updated);
     this.invalidatePrefixes(['bookings:']);
     return updated;
   }
 
-  async promoteUserToAdmin(uid: string): Promise<StoredUserRecord> {
-    const updated = await this.inner.promoteUserToAdmin(uid);
+  async promoteUserToAdmin(uid: string, knownRecord?: StoredUserRecord): Promise<StoredUserRecord> {
+    const cached = knownRecord ?? this.getCachedValue<StoredUserRecord | null>(`user:id:${uid}`) ?? undefined;
+    const updated = await this.inner.promoteUserToAdmin(uid, cached);
     this.cacheUser(updated);
     return updated;
   }
@@ -167,9 +181,9 @@ export class CachedAppStore implements IAppStore {
   }
 
   async hasAnyEvents(): Promise<boolean> {
-    const cachedList = this.entries.get('events:list') as CacheEntry<EventRecord[]> | undefined;
-    if (cachedList && cachedList.expiresAt > this.now()) {
-      return cachedList.value.length > 0;
+    const cachedList = this.getCachedValue<EventRecord[]>('events:list');
+    if (cachedList) {
+      return cachedList.length > 0;
     }
     return this.inner.hasAnyEvents();
   }
@@ -184,6 +198,30 @@ export class CachedAppStore implements IAppStore {
     });
   }
 
+  async listUpcomingEvents(nowIso?: string): Promise<EventRecord[]> {
+    return this.getOrFetch('events:upcoming', this.eventsTtlMs, async () => {
+      const events = await this.inner.listUpcomingEvents(nowIso);
+      for (const evt of events) {
+        this.setEntry(`events:item:${evt.id}`, evt, this.eventsTtlMs);
+      }
+      return events;
+    });
+  }
+
+  async listEventsPage(
+    limit: number,
+    cursorId?: string | null,
+  ): Promise<{ items: EventRecord[]; pagination: PaginationPageInfo }> {
+    const key = `events:page:${limit}:${cursorId ?? 'first'}`;
+    return this.getOrFetch(key, this.eventsTtlMs, async () => {
+      const page = await this.inner.listEventsPage(limit, cursorId);
+      for (const evt of page.items) {
+        this.setEntry(`events:item:${evt.id}`, evt, this.eventsTtlMs);
+      }
+      return page;
+    });
+  }
+
   async getEventById(eventId: string): Promise<EventRecord | null> {
     return this.getOrFetch(`events:item:${eventId}`, this.eventsTtlMs, () =>
       this.inner.getEventById(eventId),
@@ -192,14 +230,14 @@ export class CachedAppStore implements IAppStore {
 
   async createEvent(createdBy: string, input: Required<CreateEventInput>): Promise<EventRecord> {
     const created = await this.inner.createEvent(createdBy, input);
-    this.invalidatePrefixes(['events:list']);
+    this.invalidatePrefixes(['events:list', 'events:upcoming', 'events:page:', 'admin:stats']);
     this.setEntry(`events:item:${created.id}`, created, this.eventsTtlMs);
     return created;
   }
 
   async updateEvent(eventId: string, patch: UpdateEventInput): Promise<EventRecord> {
     const updated = await this.inner.updateEvent(eventId, patch);
-    this.invalidatePrefixes(['events:']);
+    this.invalidatePrefixes(['events:', 'admin:stats']);
     this.setEntry(`events:item:${updated.id}`, updated, this.eventsTtlMs);
     return updated;
   }
@@ -213,7 +251,7 @@ export class CachedAppStore implements IAppStore {
 
   async deleteEvent(eventId: string): Promise<void> {
     await this.inner.deleteEvent(eventId);
-    this.invalidatePrefixes(['events:', 'bookings:']);
+    this.invalidatePrefixes(['events:', 'bookings:', 'admin:stats']);
   }
 
   async listBookingsByUser(userId: string): Promise<BookingRecord[]> {
@@ -231,6 +269,22 @@ export class CachedAppStore implements IAppStore {
   async listAllBookings(): Promise<BookingRecord[]> {
     return this.getOrFetch('bookings:all', this.bookingsTtlMs, () =>
       this.inner.listAllBookings(),
+    );
+  }
+
+  async listBookingsPage(
+    limit: number,
+    cursorId?: string | null,
+  ): Promise<{ items: BookingRecord[]; pagination: PaginationPageInfo }> {
+    const key = `bookings:page:${limit}:${cursorId ?? 'first'}`;
+    return this.getOrFetch(key, this.bookingsTtlMs, () =>
+      this.inner.listBookingsPage(limit, cursorId),
+    );
+  }
+
+  async getOverviewStats(nowIso?: string): Promise<AdminOverviewStats> {
+    return this.getOrFetch('admin:stats', this.bookingsTtlMs, () =>
+      this.inner.getOverviewStats(nowIso),
     );
   }
 
@@ -254,14 +308,14 @@ export class CachedAppStore implements IAppStore {
     tier?: TicketTier,
   ): Promise<BookingRecord> {
     const booking = await this.inner.createBookingAtomic(user, eventId, tickets, tier);
-    this.invalidatePrefixes(['events:', 'bookings:']);
+    this.invalidatePrefixes(['events:', 'bookings:', 'admin:stats']);
     this.setEntry(`bookings:item:${booking.id}`, booking, this.bookingsTtlMs);
     return booking;
   }
 
   async cancelBookingAtomic(userId: string, bookingId: string): Promise<BookingRecord> {
     const booking = await this.inner.cancelBookingAtomic(userId, bookingId);
-    this.invalidatePrefixes(['events:', 'bookings:']);
+    this.invalidatePrefixes(['events:', 'bookings:', 'admin:stats']);
     this.setEntry(`bookings:item:${booking.id}`, booking, this.bookingsTtlMs);
     return booking;
   }
@@ -271,5 +325,20 @@ export class CachedAppStore implements IAppStore {
     this.invalidatePrefixes(['bookings:']);
     this.setEntry(`bookings:item:${booking.id}`, booking, this.bookingsTtlMs);
     return booking;
+  }
+
+  async checkInBookingAtomic(
+    bookingId: string,
+    adminUid: string,
+    expectedMatch?: { eventCode?: string; email?: string },
+  ): Promise<AtomicCheckInResult> {
+    const result = await this.inner.checkInBookingAtomic(bookingId, adminUid, expectedMatch);
+    if (result.status === 'checked_in' && result.booking) {
+      this.invalidatePrefixes(['bookings:']);
+      this.setEntry(`bookings:item:${result.booking.id}`, result.booking, this.bookingsTtlMs);
+    } else if (result.booking) {
+      this.setEntry(`bookings:item:${result.booking.id}`, result.booking, this.bookingsTtlMs);
+    }
+    return result;
   }
 }

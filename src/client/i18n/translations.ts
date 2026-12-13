@@ -235,6 +235,8 @@ export interface TranslationCatalog {
     colStatus: string;
     colBookedSeats: string;
     filterByEvent: string;
+    loadMoreEvents: string;
+    loadMoreBookings: string;
     modalCreateTitle: string;
     modalEditTitle: string;
     fieldCode: string;
@@ -648,6 +650,8 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       colStatus: 'Status',
       colBookedSeats: 'Booked',
       filterByEvent: 'All Events',
+      loadMoreEvents: 'Load More Events',
+      loadMoreBookings: 'Load More Bookings',
       modalCreateTitle: 'Create Event',
       modalEditTitle: 'Update Event Information',
       fieldCode: 'Event Code',
@@ -1174,6 +1178,8 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       colStatus: 'स्थिति',
       colBookedSeats: 'बुक सीटें',
       filterByEvent: 'सभी कार्यक्रम',
+      loadMoreEvents: 'और कार्यक्रम लोड करें',
+      loadMoreBookings: 'और बुकिंग लोड करें',
       modalCreateTitle: 'नया कार्यक्रम बनाएं',
       modalEditTitle: 'कार्यक्रम जानकारी अपडेट करें',
       fieldCode: 'इवेंट कोड',

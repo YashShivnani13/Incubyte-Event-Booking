@@ -137,17 +137,34 @@ export interface QrVerificationResult {
   booking: BookingRecord | null;
 }
 
+export interface PaginationPageInfo {
+  pageSize: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
+export interface AdminOverviewQueryOptions {
+  eventsLimit?: number;
+  eventsCursor?: string | null;
+  bookingsLimit?: number;
+  bookingsCursor?: string | null;
+}
+
+export interface AdminOverviewStats {
+  totalEvents: number;
+  upcomingEvents: number;
+  totalBookings: number;
+  confirmedBookings: number;
+  ticketsSold: number;
+  confirmedRevenuePaise: number;
+}
+
 export interface AdminDashboardOverview {
-  stats: {
-    totalEvents: number;
-    upcomingEvents: number;
-    totalBookings: number;
-    confirmedBookings: number;
-    ticketsSold: number;
-    confirmedRevenuePaise: number;
-  };
+  stats: AdminOverviewStats;
   events: EventRecord[];
   bookings: BookingRecord[];
+  eventsPagination?: PaginationPageInfo;
+  bookingsPagination?: PaginationPageInfo;
 }
 
 export const DEFAULT_CATEGORY_IMAGES: Record<EventCategory, string> = {

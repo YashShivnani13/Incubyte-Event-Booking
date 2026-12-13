@@ -8,9 +8,11 @@ import {
   ValidationError,
 } from '../../shared/errors.ts';
 import type {
+  AdminOverviewStats,
   BookingRecord,
   CreateEventInput,
   EventRecord,
+  PaginationPageInfo,
   PublicUser,
   StoredUserRecord,
   TicketTier,
@@ -63,15 +65,19 @@ export class LocalJsonStore implements IAppStore {
     displayName: string;
     role: UserRole;
     passwordHash?: string;
+    skipDuplicateCheck?: boolean;
   }): Promise<StoredUserRecord> {
     const cleanEmail = params.email.trim().toLowerCase();
-    if (await this.getUserByEmail(cleanEmail)) {
-      throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+    if (!params.skipDuplicateCheck) {
+      if (await this.getUserByEmail(cleanEmail)) {
+        throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+      }
+      const requestedUid = params.uid?.trim();
+      if (requestedUid && this.users.has(requestedUid)) {
+        throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+      }
     }
     const requestedUid = params.uid?.trim();
-    if (requestedUid && this.users.has(requestedUid)) {
-      throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
-    }
     const now = new Date().toISOString();
     const record: StoredUserRecord = {
       uid: requestedUid || `usr_${crypto.randomUUID()}`,
@@ -90,8 +96,9 @@ export class LocalJsonStore implements IAppStore {
   async updateUserProfile(
     uid: string,
     params: { displayName: string },
+    knownRecord?: StoredUserRecord,
   ): Promise<StoredUserRecord> {
-    const existing = this.users.get(uid);
+    const existing = knownRecord ?? this.users.get(uid);
     if (!existing) {
       throw new NotFoundError('User account not found.', 'UNAUTHORIZED');
     }
@@ -105,8 +112,8 @@ export class LocalJsonStore implements IAppStore {
     return updated;
   }
 
-  async promoteUserToAdmin(uid: string): Promise<StoredUserRecord> {
-    const existing = this.users.get(uid);
+  async promoteUserToAdmin(uid: string, knownRecord?: StoredUserRecord): Promise<StoredUserRecord> {
+    const existing = knownRecord ?? this.users.get(uid);
     if (!existing) {
       throw new NotFoundError('User account not found.', 'UNAUTHORIZED');
     }
@@ -177,10 +184,38 @@ export class LocalJsonStore implements IAppStore {
     return this.events.size > 0;
   }
 
-  async listEvents(): Promise<EventRecord[]> {
+  private getSortedEvents(): EventRecord[] {
     return Array.from(this.events.values()).sort(
       (a, b) => new Date(a.dateTimeIso).getTime() - new Date(b.dateTimeIso).getTime(),
     );
+  }
+
+  async listEvents(): Promise<EventRecord[]> {
+    return this.getSortedEvents();
+  }
+
+  async listUpcomingEvents(nowIso: string = new Date().toISOString()): Promise<EventRecord[]> {
+    const nowMs = new Date(nowIso).getTime();
+    return this.getSortedEvents().filter((evt) => new Date(evt.dateTimeIso).getTime() > nowMs);
+  }
+
+  async listEventsPage(
+    limitCount: number,
+    cursorId?: string | null,
+  ): Promise<{ items: EventRecord[]; pagination: PaginationPageInfo }> {
+    const safeLimit = Math.max(1, Math.min(200, Math.floor(limitCount)));
+    const all = this.getSortedEvents();
+    const startIdx = cursorId ? Math.max(0, all.findIndex((e) => e.id === cursorId) + 1) : 0;
+    const items = all.slice(startIdx, startIdx + safeLimit);
+    const hasMore = startIdx + safeLimit < all.length;
+    return {
+      items,
+      pagination: {
+        pageSize: safeLimit,
+        hasMore,
+        nextCursor: hasMore && items.length > 0 ? items[items.length - 1]!.id : null,
+      },
+    };
   }
 
   async getEventById(eventId: string): Promise<EventRecord | null> {
@@ -300,10 +335,67 @@ export class LocalJsonStore implements IAppStore {
       .sort((a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime());
   }
 
-  async listAllBookings(): Promise<BookingRecord[]> {
+  private getSortedBookings(): BookingRecord[] {
     return Array.from(this.bookings.values()).sort(
       (a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime(),
     );
+  }
+
+  async listAllBookings(): Promise<BookingRecord[]> {
+    return this.getSortedBookings();
+  }
+
+  async listBookingsPage(
+    limitCount: number,
+    cursorId?: string | null,
+  ): Promise<{ items: BookingRecord[]; pagination: PaginationPageInfo }> {
+    const safeLimit = Math.max(1, Math.min(200, Math.floor(limitCount)));
+    const all = this.getSortedBookings();
+    const startIdx = cursorId ? Math.max(0, all.findIndex((b) => b.id === cursorId) + 1) : 0;
+    const items = all.slice(startIdx, startIdx + safeLimit);
+    const hasMore = startIdx + safeLimit < all.length;
+    return {
+      items,
+      pagination: {
+        pageSize: safeLimit,
+        hasMore,
+        nextCursor: hasMore && items.length > 0 ? items[items.length - 1]!.id : null,
+      },
+    };
+  }
+
+  async getOverviewStats(nowIso: string = new Date().toISOString()): Promise<AdminOverviewStats> {
+    const nowMs = new Date(nowIso).getTime();
+    let totalEvents = 0;
+    let upcomingEvents = 0;
+    for (const evt of this.events.values()) {
+      totalEvents += 1;
+      if (new Date(evt.dateTimeIso).getTime() > nowMs) {
+        upcomingEvents += 1;
+      }
+    }
+
+    let totalBookings = 0;
+    let confirmedBookings = 0;
+    let ticketsSold = 0;
+    let confirmedRevenuePaise = 0;
+    for (const b of this.bookings.values()) {
+      totalBookings += 1;
+      if (b.status === 'confirmed') {
+        confirmedBookings += 1;
+        ticketsSold += b.tickets;
+        confirmedRevenuePaise += b.totalPricePaise;
+      }
+    }
+
+    return {
+      totalEvents,
+      upcomingEvents,
+      totalBookings,
+      confirmedBookings,
+      ticketsSold,
+      confirmedRevenuePaise,
+    };
   }
 
   async getBookingById(bookingId: string): Promise<BookingRecord | null> {
@@ -457,6 +549,40 @@ export class LocalJsonStore implements IAppStore {
     this.bookings.set(booking.id, updated);
     this.persist();
     return updated;
+  }
+
+  async checkInBookingAtomic(
+    bookingId: string,
+    adminUid: string,
+    expectedMatch?: { eventCode?: string; email?: string },
+  ) {
+    const booking = this.bookings.get(bookingId);
+    if (!booking) {
+      return { status: 'not_found' as const, booking: null };
+    }
+    if (expectedMatch) {
+      if (
+        (expectedMatch.eventCode &&
+          expectedMatch.eventCode !== booking.eventCode.toUpperCase()) ||
+        (expectedMatch.email && expectedMatch.email !== booking.userEmail.toLowerCase())
+      ) {
+        return { status: 'mismatch' as const, booking: null };
+      }
+    }
+    if (booking.status === 'cancelled') {
+      return { status: 'cancelled' as const, booking };
+    }
+    if (booking.checkedInAtIso) {
+      return { status: 'already_checked_in' as const, booking };
+    }
+    const updated: BookingRecord = {
+      ...booking,
+      checkedInAtIso: new Date().toISOString(),
+      checkedInBy: adminUid,
+    };
+    this.bookings.set(booking.id, updated);
+    this.persist();
+    return { status: 'checked_in' as const, booking: updated };
   }
 
   private hydrate(): void {

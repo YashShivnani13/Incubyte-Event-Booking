@@ -217,7 +217,7 @@ describe('Client Caching & Loading Spinners (TDD)', () => {
         listEventBookings: (id) => base.listEventBookings(id),
         verifyEntryQr: (payload, markCheckedIn) => base.verifyEntryQr(payload, markCheckedIn),
         cancelBooking: (id) => base.cancelBooking(id),
-        getAdminOverview: () => base.getAdminOverview(),
+        getAdminOverview: (opts) => base.getAdminOverview(opts),
       };
 
       render(

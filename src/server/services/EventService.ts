@@ -34,7 +34,7 @@ export class EventService {
   }
 
   async listUpcomingEvents(filters: EventSearchFilters): Promise<EventRecord[]> {
-    const all = await this.eventStore.listEvents();
+    const all = await this.eventStore.listUpcomingEvents(new Date().toISOString());
     return filterUpcomingEvents(all, filters);
   }
 

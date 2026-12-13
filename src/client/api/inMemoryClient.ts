@@ -2,10 +2,12 @@ import { AppError } from '../../shared/errors.ts';
 import {
   DEFAULT_CATEGORY_IMAGES,
   type AdminDashboardOverview,
+  type AdminOverviewQueryOptions,
   type BookingRecord,
   type CreateEventInput,
   type EventRecord,
   type EventSearchFilters,
+  type PaginationPageInfo,
   type PublicUser,
   type QrVerificationResult,
   type TicketTier,
@@ -528,23 +530,61 @@ export function createInMemoryApiClient(): IApiClient {
       return updated;
     },
 
-    async getAdminOverview(): Promise<AdminDashboardOverview> {
+    async getAdminOverview(options?: AdminOverviewQueryOptions): Promise<AdminDashboardOverview> {
       requireAdminUser();
-      const allEvents = Array.from(events.values());
-      const allBookings = Array.from(bookings.values());
+      const sortedEvents = Array.from(events.values()).sort(
+        (a, b) => new Date(a.dateTimeIso).getTime() - new Date(b.dateTimeIso).getTime(),
+      );
+      const sortedBookings = Array.from(bookings.values()).sort(
+        (a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso) || b.id.localeCompare(a.id),
+      );
       const nowMs = Date.now();
-      const confirmed = allBookings.filter((b) => b.status === 'confirmed');
+      const confirmed = sortedBookings.filter((b) => b.status === 'confirmed');
+
+      const paginate = <T extends { id: string }>(
+        items: T[],
+        rawLimit?: number,
+        cursorId?: string | null,
+      ): { items: T[]; pagination: PaginationPageInfo } => {
+        const pageSize =
+          typeof rawLimit === 'number' && Number.isFinite(rawLimit) && rawLimit > 0
+            ? Math.min(200, Math.floor(rawLimit))
+            : 50;
+        let startIdx = 0;
+        if (cursorId) {
+          const idx = items.findIndex((item) => item.id === cursorId);
+          startIdx = idx >= 0 ? idx + 1 : 0;
+        }
+        const slice = items.slice(startIdx, startIdx + pageSize);
+        const hasMore = startIdx + pageSize < items.length;
+        const nextCursor = hasMore && slice.length > 0 ? slice[slice.length - 1]!.id : null;
+        return {
+          items: slice,
+          pagination: { pageSize, hasMore, nextCursor },
+        };
+      };
+
+      const eventsPage = paginate(sortedEvents, options?.eventsLimit, options?.eventsCursor);
+      const bookingsPage = paginate(
+        sortedBookings,
+        options?.bookingsLimit,
+        options?.bookingsCursor,
+      );
+
       return {
         stats: {
-          totalEvents: allEvents.length,
-          upcomingEvents: allEvents.filter((e) => new Date(e.dateTimeIso).getTime() > nowMs).length,
-          totalBookings: allBookings.length,
+          totalEvents: sortedEvents.length,
+          upcomingEvents: sortedEvents.filter((e) => new Date(e.dateTimeIso).getTime() > nowMs)
+            .length,
+          totalBookings: sortedBookings.length,
           confirmedBookings: confirmed.length,
           ticketsSold: confirmed.reduce((sum, b) => sum + b.tickets, 0),
           confirmedRevenuePaise: confirmed.reduce((sum, b) => sum + b.totalPricePaise, 0),
         },
-        events: allEvents,
-        bookings: allBookings,
+        events: eventsPage.items,
+        bookings: bookingsPage.items,
+        eventsPagination: eventsPage.pagination,
+        bookingsPagination: bookingsPage.pagination,
       };
     },
   };

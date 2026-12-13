@@ -1,6 +1,7 @@
 import { ForbiddenError, NotFoundError, UnauthorizedError } from '../../shared/errors.ts';
 import type {
   AdminDashboardOverview,
+  AdminOverviewQueryOptions,
   BookingRecord,
   PublicUser,
   QrVerificationResult,
@@ -92,6 +93,52 @@ export class BookingService {
       };
     }
 
+    if (markCheckedIn && (parsed.kind === 'qr' || parsed.kind === 'booking_id')) {
+      const atomicRes = await this.bookingStore.checkInBookingAtomic(
+        parsed.bookingId,
+        actorUid,
+        parsed.kind === 'qr' ? { eventCode: parsed.eventCode, email: parsed.email } : undefined,
+      );
+      if (atomicRes.status === 'not_found') {
+        return {
+          valid: false,
+          status: 'not_found',
+          message: 'No matching booking found for this pass.',
+          booking: null,
+        };
+      }
+      if (atomicRes.status === 'mismatch') {
+        return {
+          valid: false,
+          status: 'mismatch',
+          message: 'Pass payload does not match the booking record.',
+          booking: null,
+        };
+      }
+      if (atomicRes.status === 'cancelled') {
+        return {
+          valid: false,
+          status: 'cancelled',
+          message: 'This booking was cancelled and is not valid for entry.',
+          booking: atomicRes.booking,
+        };
+      }
+      if (atomicRes.status === 'already_checked_in') {
+        return {
+          valid: false,
+          status: 'already_checked_in',
+          message: 'This pass has already been checked in.',
+          booking: atomicRes.booking,
+        };
+      }
+      return {
+        valid: true,
+        status: 'checked_in',
+        message: 'Entry verified and attendee checked in.',
+        booking: atomicRes.booking,
+      };
+    }
+
     let booking: BookingRecord | null = null;
     if (parsed.kind === 'qr' || parsed.kind === 'booking_id') {
       booking = await this.bookingStore.getBookingById(parsed.bookingId);
@@ -160,41 +207,38 @@ export class BookingService {
 
   async getAdminOverview(
     actorUid: string,
+    optionsOrActor?: AdminOverviewQueryOptions | PublicUser,
     preloadedActor?: PublicUser,
   ): Promise<AdminDashboardOverview> {
-    await this.assertAdmin(actorUid, preloadedActor);
+    const isUser = Boolean(optionsOrActor && 'uid' in optionsOrActor);
+    const options: AdminOverviewQueryOptions = isUser
+      ? {}
+      : ((optionsOrActor as AdminOverviewQueryOptions | undefined) ?? {});
+    const actor = isUser ? (optionsOrActor as PublicUser) : preloadedActor;
+    await this.assertAdmin(actorUid, actor);
 
-    const [events, bookings] = await Promise.all([
-      this.eventStore.listEvents(),
-      this.bookingStore.listAllBookings(),
+    const normalizeLimit = (raw: number | undefined, fallback: number): number => {
+      if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+        return Math.min(200, Math.floor(raw));
+      }
+      return fallback;
+    };
+
+    const eventsLimit = normalizeLimit(options.eventsLimit, 50);
+    const bookingsLimit = normalizeLimit(options.bookingsLimit, 50);
+
+    const [stats, eventsPage, bookingsPage] = await Promise.all([
+      this.bookingStore.getOverviewStats(new Date().toISOString()),
+      this.eventStore.listEventsPage(eventsLimit, options.eventsCursor ?? null),
+      this.bookingStore.listBookingsPage(bookingsLimit, options.bookingsCursor ?? null),
     ]);
 
-    const nowMs = Date.now();
-    const upcomingEvents = events.filter((e) => new Date(e.dateTimeIso).getTime() > nowMs).length;
-
-    let confirmedBookings = 0;
-    let ticketsSold = 0;
-    let confirmedRevenuePaise = 0;
-
-    for (const b of bookings) {
-      if (b.status === 'confirmed') {
-        confirmedBookings += 1;
-        ticketsSold += b.tickets;
-        confirmedRevenuePaise += b.totalPricePaise;
-      }
-    }
-
     return {
-      stats: {
-        totalEvents: events.length,
-        upcomingEvents,
-        totalBookings: bookings.length,
-        confirmedBookings,
-        ticketsSold,
-        confirmedRevenuePaise,
-      },
-      events,
-      bookings,
+      stats,
+      events: eventsPage.items,
+      bookings: bookingsPage.items,
+      eventsPagination: eventsPage.pagination,
+      bookingsPagination: bookingsPage.pagination,
     };
   }
 }

@@ -104,7 +104,7 @@ describe('Server-Side Caching & Firestore Read Optimizations (TDD)', () => {
 
   it('eliminates duplicate users/{uid} reads in auth middleware, /me, admin routes, and booking routes', async () => {
     const getUserByIdSpy = vi.spyOn(baseStore, 'getUserById');
-    const listEventsSpy = vi.spyOn(baseStore, 'listEvents');
+    const listUpcomingSpy = vi.spyOn(baseStore, 'listUpcomingEvents');
 
     const cachedStore = new CachedAppStore(baseStore);
     const app = createApiApp({
@@ -153,11 +153,11 @@ describe('Server-Side Caching & Firestore Read Optimizations (TDD)', () => {
     expect(createRes.status).toBe(201);
     expect(getUserByIdSpy).toHaveBeenCalledTimes(1);
 
-    // Repeated /api/events calls hit the server cache (only 1 underlying listEvents read)
+    // Repeated /api/events calls hit the server cache (only 1 underlying listUpcomingEvents read)
     await request(app).get('/api/events');
     await request(app).get('/api/events');
     await request(app).get('/api/events');
-    expect(listEventsSpy).toHaveBeenCalledTimes(1);
+    expect(listUpcomingSpy).toHaveBeenCalledTimes(1);
   });
 
   it('verifies short PASS-codes via targeted findBookingByShortCode without calling listAllBookings', async () => {

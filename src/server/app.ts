@@ -100,8 +100,22 @@ export function createApiApp(options: CreateApiAppOptions): Express {
     preventSharedCache,
     requireAdmin,
     asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const parseLimit = (raw: unknown): number | undefined => {
+        if (typeof raw !== 'string' || !raw.trim()) return undefined;
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) && parsed > 0 ? Math.min(200, Math.floor(parsed)) : undefined;
+      };
+      const parseCursor = (raw: unknown): string | null =>
+        typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+
       const overview = await bookingService.getAdminOverview(
         req.authUser!.uid,
+        {
+          eventsLimit: parseLimit(req.query.eventsLimit),
+          eventsCursor: parseCursor(req.query.eventsCursor),
+          bookingsLimit: parseLimit(req.query.bookingsLimit),
+          bookingsCursor: parseCursor(req.query.bookingsCursor),
+        },
         req.authUser!.user,
       );
       res.status(200).json(overview);

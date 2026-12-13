@@ -66,6 +66,7 @@ export class AuthService {
         displayName,
         role: 'user',
         passwordHash: '',
+        skipDuplicateCheck: true,
       });
 
       const user = toPublicUser(created);

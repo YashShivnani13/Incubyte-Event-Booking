@@ -486,3 +486,15 @@ implement the optimization as you suggested starting with server-side caching + 
 also store this and prompt that i gave before this in prompts.md
 ```
 
+## Prompt 29 — 2026-12-13T01:03:00-08:00
+```text
+is anything you suggested is left??
+```
+
+## Prompt 30 — 2026-12-13T01:05:01-08:00
+```text
+implement optimization start with getAdminOverview aggregates & pagination, then Splitting past events out of public events reads and then do minor cleanups as you suggested 
+
+store this prompt in prompts.md
+```
+

@@ -1,5 +1,6 @@
 import type {
   AdminDashboardOverview,
+  AdminOverviewQueryOptions,
   BookingRecord,
   CreateEventInput,
   EventRecord,
@@ -40,5 +41,5 @@ export interface IApiClient {
   listEventBookings(eventId: string): Promise<BookingRecord[]>;
   verifyEntryQr(payload: string, markCheckedIn?: boolean): Promise<QrVerificationResult>;
   cancelBooking(bookingId: string): Promise<BookingRecord>;
-  getAdminOverview(): Promise<AdminDashboardOverview>;
+  getAdminOverview(options?: AdminOverviewQueryOptions): Promise<AdminDashboardOverview>;
 }

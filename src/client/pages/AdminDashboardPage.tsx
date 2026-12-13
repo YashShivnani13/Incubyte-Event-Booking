@@ -29,6 +29,8 @@ export function AdminDashboardPage({
 
   const [overview, setOverview] = useState<AdminDashboardOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMoreEvents, setLoadingMoreEvents] = useState(false);
+  const [loadingMoreBookings, setLoadingMoreBookings] = useState(false);
   const [activeTab, setActiveTab] = useState<'events' | 'bookings'>('events');
   const [search, setSearch] = useState('');
   const [bookingEventFilter, setBookingEventFilter] = useState('all');
@@ -58,6 +60,65 @@ export function AdminDashboardPage({
   useEffect(() => {
     void loadOverview();
   }, [loadOverview]);
+
+  async function handleLoadMoreEvents() {
+    const nextCursor = overview?.eventsPagination?.nextCursor;
+    if (!nextCursor || loadingMoreEvents) return;
+    setLoadingMoreEvents(true);
+    try {
+      const next = await api.getAdminOverview({ eventsCursor: nextCursor });
+      setOverview((prev) => {
+        if (!prev) return next;
+        const seen = new Set(prev.events.map((e) => e.id));
+        const mergedEvents = [...prev.events, ...next.events.filter((e) => !seen.has(e.id))];
+        return {
+          ...prev,
+          stats: next.stats,
+          events: mergedEvents,
+          eventsPagination: next.eventsPagination,
+        };
+      });
+    } catch (err) {
+      if (err instanceof ApiRequestError) {
+        onNotify('error', translateError(err.code, err.message));
+      } else {
+        onNotify('error', translateError('INTERNAL_ERROR'));
+      }
+    } finally {
+      setLoadingMoreEvents(false);
+    }
+  }
+
+  async function handleLoadMoreBookings() {
+    const nextCursor = overview?.bookingsPagination?.nextCursor;
+    if (!nextCursor || loadingMoreBookings) return;
+    setLoadingMoreBookings(true);
+    try {
+      const next = await api.getAdminOverview({ bookingsCursor: nextCursor });
+      setOverview((prev) => {
+        if (!prev) return next;
+        const seen = new Set(prev.bookings.map((b) => b.id));
+        const mergedBookings = [
+          ...prev.bookings,
+          ...next.bookings.filter((b) => !seen.has(b.id)),
+        ];
+        return {
+          ...prev,
+          stats: next.stats,
+          bookings: mergedBookings,
+          bookingsPagination: next.bookingsPagination,
+        };
+      });
+    } catch (err) {
+      if (err instanceof ApiRequestError) {
+        onNotify('error', translateError(err.code, err.message));
+      } else {
+        onNotify('error', translateError('INTERNAL_ERROR'));
+      }
+    } finally {
+      setLoadingMoreBookings(false);
+    }
+  }
 
   const filteredEvents = useMemo(() => {
     const events = overview?.events ?? [];
@@ -539,6 +600,38 @@ export function AdminDashboardPage({
             </table>
           </div>
         )}
+
+        {!loading &&
+          activeTab === 'events' &&
+          overview?.eventsPagination?.hasMore && (
+            <div className="p-4 border-t border-slate-200 flex justify-center bg-slate-50">
+              <button
+                type="button"
+                disabled={loadingMoreEvents}
+                onClick={() => void handleLoadMoreEvents()}
+                className="px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-50 rounded-lg min-h-[40px] inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {loadingMoreEvents && <LoadingSpinner size="sm" inline />}
+                <span>{t.admin.loadMoreEvents}</span>
+              </button>
+            </div>
+          )}
+
+        {!loading &&
+          activeTab === 'bookings' &&
+          overview?.bookingsPagination?.hasMore && (
+            <div className="p-4 border-t border-slate-200 flex justify-center bg-slate-50">
+              <button
+                type="button"
+                disabled={loadingMoreBookings}
+                onClick={() => void handleLoadMoreBookings()}
+                className="px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-50 rounded-lg min-h-[40px] inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {loadingMoreBookings && <LoadingSpinner size="sm" inline />}
+                <span>{t.admin.loadMoreBookings}</span>
+              </button>
+            </div>
+          )}
       </section>
 
       {eventModalOpen && (

@@ -1,5 +1,6 @@
 import type {
   AdminDashboardOverview,
+  AdminOverviewQueryOptions,
   BookingRecord,
   CreateEventInput,
   EventRecord,
@@ -252,9 +253,24 @@ export class HttpApiClient implements IApiClient {
     return data.booking;
   }
 
-  async getAdminOverview(): Promise<AdminDashboardOverview> {
-    return this.cache.getOrFetch('admin:overview', CACHE_TTL.ADMIN_OVERVIEW_MS, () =>
-      requestJson<AdminDashboardOverview>('/api/admin/overview'),
+  async getAdminOverview(options?: AdminOverviewQueryOptions): Promise<AdminDashboardOverview> {
+    const params = new URLSearchParams();
+    if (typeof options?.eventsLimit === 'number') {
+      params.set('eventsLimit', String(options.eventsLimit));
+    }
+    if (options?.eventsCursor) {
+      params.set('eventsCursor', options.eventsCursor);
+    }
+    if (typeof options?.bookingsLimit === 'number') {
+      params.set('bookingsLimit', String(options.bookingsLimit));
+    }
+    if (options?.bookingsCursor) {
+      params.set('bookingsCursor', options.bookingsCursor);
+    }
+    const qs = params.toString();
+    const cacheKey = qs ? `admin:overview:${qs}` : 'admin:overview';
+    return this.cache.getOrFetch(cacheKey, CACHE_TTL.ADMIN_OVERVIEW_MS, () =>
+      requestJson<AdminDashboardOverview>(`/api/admin/overview${qs ? `?${qs}` : ''}`),
     );
   }
 }

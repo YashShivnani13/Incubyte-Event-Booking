@@ -3,14 +3,20 @@ import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   collection,
   doc,
+  getAggregateFromServer,
+  getCountFromServer,
   getDoc,
   getDocs,
   getFirestore,
+  increment,
   limit,
   orderBy,
   query,
   runTransaction,
   setDoc,
+  startAfter,
+  sum,
+  updateDoc,
   where,
   writeBatch,
   type Firestore,
@@ -22,9 +28,11 @@ import {
   ValidationError,
 } from '../../shared/errors.ts';
 import type {
+  AdminOverviewStats,
   BookingRecord,
   CreateEventInput,
   EventRecord,
+  PaginationPageInfo,
   PublicUser,
   StoredUserRecord,
   TicketTier,
@@ -38,7 +46,7 @@ import {
   validateTicketTier,
 } from '../../shared/validators.ts';
 import type { ServerConfig } from '../config/env.ts';
-import type { IAppStore } from './interfaces.ts';
+import type { AtomicCheckInResult, IAppStore } from './interfaces.ts';
 
 function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
   const cleaned: Record<string, unknown> = {};
@@ -88,17 +96,20 @@ export class FirestoreStore implements IAppStore {
     displayName: string;
     role: UserRole;
     passwordHash?: string;
+    skipDuplicateCheck?: boolean;
   }): Promise<StoredUserRecord> {
     const cleanEmail = params.email.trim().toLowerCase();
-    const existing = await this.getUserByEmail(cleanEmail);
-    if (existing) {
-      throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
-    }
     const requestedUid = params.uid?.trim();
-    if (requestedUid) {
-      const existingById = await this.getUserById(requestedUid);
-      if (existingById) {
+    if (!params.skipDuplicateCheck) {
+      const existing = await this.getUserByEmail(cleanEmail);
+      if (existing) {
         throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+      }
+      if (requestedUid) {
+        const existingById = await this.getUserById(requestedUid);
+        if (existingById) {
+          throw new ConflictError('An account with this email already exists.', 'EMAIL_IN_USE');
+        }
       }
     }
 
@@ -120,35 +131,43 @@ export class FirestoreStore implements IAppStore {
   async updateUserProfile(
     uid: string,
     params: { displayName: string },
+    knownRecord?: StoredUserRecord,
   ): Promise<StoredUserRecord> {
-    const existing = await this.getUserById(uid);
+    const existing = knownRecord ?? (await this.getUserById(uid));
     if (!existing) {
       throw new NotFoundError('User account not found.', 'UNAUTHORIZED');
     }
-    const updated: StoredUserRecord = {
+    const cleanName = params.displayName.trim();
+    const updatedAtIso = new Date().toISOString();
+    await updateDoc(doc(this.db, 'users', uid), {
+      displayName: cleanName,
+      updatedAtIso,
+    });
+    return {
       ...existing,
-      displayName: params.displayName.trim(),
-      updatedAtIso: new Date().toISOString(),
+      displayName: cleanName,
+      updatedAtIso,
     };
-    await setDoc(doc(this.db, 'users', uid), updated);
-    return updated;
   }
 
-  async promoteUserToAdmin(uid: string): Promise<StoredUserRecord> {
-    const existing = await this.getUserById(uid);
+  async promoteUserToAdmin(uid: string, knownRecord?: StoredUserRecord): Promise<StoredUserRecord> {
+    const existing = knownRecord ?? (await this.getUserById(uid));
     if (!existing) {
       throw new NotFoundError('User account not found.', 'UNAUTHORIZED');
     }
     if (existing.role === 'admin') {
       return existing;
     }
-    const updated: StoredUserRecord = {
+    const updatedAtIso = new Date().toISOString();
+    await updateDoc(doc(this.db, 'users', uid), {
+      role: 'admin',
+      updatedAtIso,
+    });
+    return {
       ...existing,
       role: 'admin',
-      updatedAtIso: new Date().toISOString(),
+      updatedAtIso,
     };
-    await setDoc(doc(this.db, 'users', uid), updated);
-    return updated;
   }
 
   async countUsers(): Promise<number> {
@@ -168,6 +187,53 @@ export class FirestoreStore implements IAppStore {
     return snap.docs.map((item) => item.data() as EventRecord);
   }
 
+  async listUpcomingEvents(nowIso: string = new Date().toISOString()): Promise<EventRecord[]> {
+    const snap = await getDocs(
+      query(
+        collection(this.db, 'events'),
+        where('dateTimeIso', '>', nowIso),
+        orderBy('dateTimeIso', 'asc'),
+        limit(200),
+      ),
+    );
+    return snap.docs.map((item) => item.data() as EventRecord);
+  }
+
+  async listEventsPage(
+    pageSize: number,
+    cursorId?: string | null,
+  ): Promise<{ items: EventRecord[]; pagination: PaginationPageInfo }> {
+    const safeLimit = Math.max(1, Math.min(200, Math.floor(pageSize)));
+    const eventsCol = collection(this.db, 'events');
+    let q = query(eventsCol, orderBy('dateTimeIso', 'asc'), limit(safeLimit + 1));
+
+    if (cursorId) {
+      const cursorSnap = await getDoc(doc(this.db, 'events', cursorId));
+      if (cursorSnap.exists()) {
+        q = query(
+          eventsCol,
+          orderBy('dateTimeIso', 'asc'),
+          startAfter(cursorSnap),
+          limit(safeLimit + 1),
+        );
+      }
+    }
+
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > safeLimit;
+    const docs = hasMore ? snap.docs.slice(0, safeLimit) : snap.docs;
+    const items = docs.map((item) => item.data() as EventRecord);
+
+    return {
+      items,
+      pagination: {
+        pageSize: safeLimit,
+        hasMore,
+        nextCursor: hasMore && items.length > 0 ? items[items.length - 1]!.id : null,
+      },
+    };
+  }
+
   async getEventById(eventId: string): Promise<EventRecord | null> {
     const snap = await getDoc(doc(this.db, 'events', eventId));
     return snap.exists() ? (snap.data() as EventRecord) : null;
@@ -177,6 +243,7 @@ export class FirestoreStore implements IAppStore {
     const id = `evt_${crypto.randomUUID()}`;
     const eventRef = doc(this.db, 'events', id);
     const codeRef = doc(this.db, 'eventCodes', input.eventCode);
+    const overviewRef = doc(this.db, 'analytics', 'overview');
 
     return runTransaction(this.db, async (tx) => {
       const codeSnap = await tx.get(codeRef);
@@ -208,6 +275,7 @@ export class FirestoreStore implements IAppStore {
 
       tx.set(codeRef, { eventId: id, createdAtIso: now });
       tx.set(eventRef, record);
+      tx.set(overviewRef, { totalEvents: increment(1), updatedAtIso: now }, { merge: true });
       return record;
     });
   }
@@ -233,12 +301,16 @@ export class FirestoreStore implements IAppStore {
         tx.set(nextCodeRef, { eventId, createdAtIso: new Date().toISOString() });
       }
 
+      const updatedAtIso = new Date().toISOString();
       const updated: EventRecord = {
         ...existing,
         ...cleanPatch,
-        updatedAtIso: new Date().toISOString(),
+        updatedAtIso,
       };
-      tx.set(eventRef, updated);
+      tx.update(eventRef, {
+        ...(cleanPatch as Record<string, unknown>),
+        updatedAtIso,
+      });
       return updated;
     });
   }
@@ -303,6 +375,11 @@ export class FirestoreStore implements IAppStore {
     const batch = writeBatch(this.db);
     batch.delete(eventRef);
     batch.delete(doc(this.db, 'eventCodes', existing.eventCode));
+    batch.set(
+      doc(this.db, 'analytics', 'overview'),
+      { totalEvents: increment(-1), updatedAtIso: new Date().toISOString() },
+      { merge: true },
+    );
     await batch.commit();
   }
 
@@ -332,6 +409,103 @@ export class FirestoreStore implements IAppStore {
       query(collection(this.db, 'bookings'), orderBy('createdAtIso', 'desc'), limit(200)),
     );
     return snap.docs.map((item) => item.data() as BookingRecord);
+  }
+
+  async listBookingsPage(
+    pageSize: number,
+    cursorId?: string | null,
+  ): Promise<{ items: BookingRecord[]; pagination: PaginationPageInfo }> {
+    const safeLimit = Math.max(1, Math.min(200, Math.floor(pageSize)));
+    const bookingsCol = collection(this.db, 'bookings');
+    let q = query(bookingsCol, orderBy('createdAtIso', 'desc'), limit(safeLimit + 1));
+
+    if (cursorId) {
+      const cursorSnap = await getDoc(doc(this.db, 'bookings', cursorId));
+      if (cursorSnap.exists()) {
+        q = query(
+          bookingsCol,
+          orderBy('createdAtIso', 'desc'),
+          startAfter(cursorSnap),
+          limit(safeLimit + 1),
+        );
+      }
+    }
+
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > safeLimit;
+    const docs = hasMore ? snap.docs.slice(0, safeLimit) : snap.docs;
+    const items = docs.map((item) => item.data() as BookingRecord);
+
+    return {
+      items,
+      pagination: {
+        pageSize: safeLimit,
+        hasMore,
+        nextCursor: hasMore && items.length > 0 ? items[items.length - 1]!.id : null,
+      },
+    };
+  }
+
+  async getOverviewStats(nowIso: string = new Date().toISOString()): Promise<AdminOverviewStats> {
+    const overviewRef = doc(this.db, 'analytics', 'overview');
+    const [overviewSnap, upcomingSnap] = await Promise.all([
+      getDoc(overviewRef),
+      getCountFromServer(query(collection(this.db, 'events'), where('dateTimeIso', '>', nowIso))),
+    ]);
+
+    const upcomingEvents = upcomingSnap.data().count;
+    const overviewData = overviewSnap.exists()
+      ? (overviewSnap.data() as Partial<AdminOverviewStats> & { initialized?: boolean })
+      : null;
+
+    if (overviewData?.initialized) {
+      return {
+        totalEvents: Number(overviewData.totalEvents ?? 0),
+        upcomingEvents,
+        totalBookings: Number(overviewData.totalBookings ?? 0),
+        confirmedBookings: Number(overviewData.confirmedBookings ?? 0),
+        ticketsSold: Number(overviewData.ticketsSold ?? 0),
+        confirmedRevenuePaise: Number(overviewData.confirmedRevenuePaise ?? 0),
+      };
+    }
+
+    // First-time backfill via Firestore server-side aggregate queries (4 index reads instead of 400 docs)
+    const [totalEventsSnap, totalBookingsSnap, confirmedCountSnap, confirmedSumSnap] =
+      await Promise.all([
+        getCountFromServer(collection(this.db, 'events')),
+        getCountFromServer(collection(this.db, 'bookings')),
+        getCountFromServer(query(collection(this.db, 'bookings'), where('status', '==', 'confirmed'))),
+        getAggregateFromServer(
+          query(collection(this.db, 'bookings'), where('status', '==', 'confirmed')),
+          {
+            ticketsSold: sum('tickets'),
+            confirmedRevenuePaise: sum('totalPricePaise'),
+          },
+        ),
+      ]);
+
+    const stats: AdminOverviewStats = {
+      totalEvents: totalEventsSnap.data().count,
+      upcomingEvents,
+      totalBookings: totalBookingsSnap.data().count,
+      confirmedBookings: confirmedCountSnap.data().count,
+      ticketsSold: Number(confirmedSumSnap.data().ticketsSold ?? 0),
+      confirmedRevenuePaise: Number(confirmedSumSnap.data().confirmedRevenuePaise ?? 0),
+    };
+
+    await setDoc(overviewRef, {
+      initialized: true,
+      totalEvents: stats.totalEvents,
+      totalBookings: stats.totalBookings,
+      confirmedBookings: stats.confirmedBookings,
+      ticketsSold: stats.ticketsSold,
+      confirmedRevenuePaise: stats.confirmedRevenuePaise,
+      updatedAtIso: new Date().toISOString(),
+    }).catch(() => {
+      // Non-fatal if counter cache write is retried on next overview load
+    });
+
+    return stats;
   }
 
   async getBookingById(bookingId: string): Promise<BookingRecord | null> {
@@ -457,6 +631,17 @@ export class FirestoreStore implements IAppStore {
 
       tx.set(eventRef, updatedEvent);
       tx.set(bookingRef, booking);
+      tx.set(
+        doc(this.db, 'analytics', 'overview'),
+        {
+          totalBookings: increment(1),
+          confirmedBookings: increment(1),
+          ticketsSold: increment(tickets),
+          confirmedRevenuePaise: increment(bill.totalPricePaise),
+          updatedAtIso: now,
+        },
+        { merge: true },
+      );
       return booking;
     });
   }
@@ -494,8 +679,7 @@ export class FirestoreStore implements IAppStore {
 
       const now = new Date().toISOString();
       if (evt) {
-        tx.set(eventRef, {
-          ...evt,
+        tx.update(eventRef, {
           seatsAvailable: evt.seatsAvailable + booking.tickets,
           updatedAtIso: now,
         });
@@ -506,7 +690,20 @@ export class FirestoreStore implements IAppStore {
         status: 'cancelled',
         cancelledAtIso: now,
       };
-      tx.set(bookingRef, updatedBooking);
+      tx.update(bookingRef, {
+        status: 'cancelled',
+        cancelledAtIso: now,
+      });
+      tx.set(
+        doc(this.db, 'analytics', 'overview'),
+        {
+          confirmedBookings: increment(-1),
+          ticketsSold: increment(-booking.tickets),
+          confirmedRevenuePaise: increment(-booking.totalPricePaise),
+          updatedAtIso: now,
+        },
+        { merge: true },
+      );
       return updatedBooking;
     });
   }
@@ -525,13 +722,52 @@ export class FirestoreStore implements IAppStore {
       if (booking.checkedInAtIso) {
         return booking;
       }
+      const checkedInAtIso = new Date().toISOString();
       const updated: BookingRecord = {
         ...booking,
-        checkedInAtIso: new Date().toISOString(),
+        checkedInAtIso,
         checkedInBy: adminUid,
       };
-      tx.set(bookingRef, updated);
+      tx.update(bookingRef, { checkedInAtIso, checkedInBy: adminUid });
       return updated;
+    });
+  }
+
+  async checkInBookingAtomic(
+    bookingId: string,
+    adminUid: string,
+    expectedMatch?: { eventCode?: string; email?: string },
+  ): Promise<AtomicCheckInResult> {
+    const bookingRef = doc(this.db, 'bookings', bookingId);
+    return runTransaction(this.db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) {
+        return { status: 'not_found' as const, booking: null };
+      }
+      const booking = snap.data() as BookingRecord;
+      if (expectedMatch) {
+        if (
+          (expectedMatch.eventCode &&
+            expectedMatch.eventCode !== booking.eventCode.toUpperCase()) ||
+          (expectedMatch.email && expectedMatch.email !== booking.userEmail.toLowerCase())
+        ) {
+          return { status: 'mismatch' as const, booking: null };
+        }
+      }
+      if (booking.status === 'cancelled') {
+        return { status: 'cancelled' as const, booking };
+      }
+      if (booking.checkedInAtIso) {
+        return { status: 'already_checked_in' as const, booking };
+      }
+      const checkedInAtIso = new Date().toISOString();
+      const updated: BookingRecord = {
+        ...booking,
+        checkedInAtIso,
+        checkedInBy: adminUid,
+      };
+      tx.update(bookingRef, { checkedInAtIso, checkedInBy: adminUid });
+      return { status: 'checked_in' as const, booking: updated };
     });
   }
 }
