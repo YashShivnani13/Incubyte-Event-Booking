@@ -27,6 +27,7 @@ export function BookingsPage({
 
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<BookingFilter>('all');
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [activePassBooking, setActivePassBooking] = useState<BookingRecord | null>(null);
@@ -34,6 +35,7 @@ export function BookingsPage({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadError(null);
     void api
       .listMyBookings()
       .then((list) => {
@@ -42,9 +44,14 @@ export function BookingsPage({
           setLoading(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (active) {
           setBookings([]);
+          if (err instanceof ApiRequestError) {
+            setLoadError(translateError(err.code, err.message));
+          } else {
+            setLoadError(translateError('INTERNAL_ERROR'));
+          }
           setLoading(false);
         }
       });
@@ -52,7 +59,7 @@ export function BookingsPage({
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, translateError]);
 
   const filteredBookings = useMemo(() => {
     const nowMs = Date.now();
@@ -124,6 +131,13 @@ export function BookingsPage({
         >
           <LoadingSpinner size="lg" centered />
         </div>
+      ) : loadError ? (
+        <section
+          role="alert"
+          className="bg-red-50 border border-red-300 rounded-xl p-6 text-center space-y-2"
+        >
+          <p className="text-sm font-semibold text-red-900">{loadError}</p>
+        </section>
       ) : filteredBookings.length === 0 ? (
         <section className="bg-white border border-slate-300 rounded-xl p-10 text-center space-y-3">
           <h2 className="font-display text-lg font-semibold text-slate-900">

@@ -7,7 +7,12 @@ import {
 } from '../middleware/authMiddleware.ts';
 
 function buildCookieOptions(req: Request): CookieOptions {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const forwardedProtoRaw = req.headers['x-forwarded-proto'];
+  const forwardedProto = Array.isArray(forwardedProtoRaw)
+    ? forwardedProtoRaw[0]
+    : forwardedProtoRaw;
+  const firstProto = forwardedProto?.split(',')[0]?.trim().toLowerCase();
+  const isHttps = req.secure || firstProto === 'https';
   return {
     httpOnly: true,
     path: '/',

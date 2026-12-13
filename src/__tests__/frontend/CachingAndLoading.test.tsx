@@ -168,6 +168,23 @@ describe('Client Caching & Loading Spinners (TDD)', () => {
       ).length;
       expect(meCallsAfterLogout).toBe(2);
     });
+
+    it('throws API_UNAVAILABLE when the server responds with HTML instead of JSON', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          new Response('<!doctype html><html><body>Static SPA</body></html>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        ),
+      );
+
+      const client = new HttpApiClient(new ApiCache());
+      await expect(client.login('user@example.com', 'Password123')).rejects.toMatchObject({
+        code: 'API_UNAVAILABLE',
+      });
+    });
   });
 
   describe('Loading Spinners Across All Loading States', () => {

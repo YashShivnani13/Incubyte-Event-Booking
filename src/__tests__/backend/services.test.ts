@@ -15,6 +15,7 @@ import {
 } from '../../server/services/firebaseAuthProvider.ts';
 import { EventService } from '../../server/services/EventService.ts';
 import { BookingService } from '../../server/services/BookingService.ts';
+import { hashPassword } from '../../server/services/passwordHash.ts';
 
 describe('Backend Domain Services (TDD Red-Green-Refactor)', () => {
   let store: LocalJsonStore;
@@ -530,5 +531,51 @@ describe('Backend Domain Services (TDD Red-Green-Refactor)', () => {
     });
     const promotedLogin = await fbAuth2.login('yash@admin.com', 'yash@admin.com');
     expect(promotedLogin.user.role).toBe('admin');
+
+    // Local login also promotes matching initialAdminEmail if previously stored as user
+    const localStore = new LocalJsonStore({ filePath: null });
+    const localAuth = new AuthService(localStore, 'test-secret', {
+      initialAdminEmail: 'yash@admin.com',
+    });
+    const createdLocal = await localStore.createUser({
+      displayName: 'Yash',
+      email: 'yash@admin.com',
+      role: 'user',
+      passwordHash: hashPassword('yash@admin.com'),
+    });
+    expect(createdLocal.role).toBe('user');
+    const loginLocal = await localAuth.login('yash@admin.com', 'yash@admin.com');
+    expect(loginLocal.user.role).toBe('admin');
+
+    // If Firestore blocks promoteUserToAdmin, login must surface the error rather than silently returning role 'user'
+    const deniedStore = new LocalJsonStore({ filePath: null });
+    await deniedStore.createUser({
+      uid: 'fb_yash_existing',
+      email: 'yash@admin.com',
+      displayName: 'Yash',
+      role: 'user',
+      passwordHash: '',
+    });
+    deniedStore.promoteUserToAdmin = async () => {
+      throw Object.assign(new Error('Missing or insufficient permissions.'), {
+        code: 'permission-denied',
+      });
+    };
+    const deniedAuth = new AuthService(deniedStore, 'test-secret', {
+      firebaseAuth: {
+        ...mockProvider,
+        async signInWithPassword({ email, password }) {
+          const acct = fbAccounts2.get(email.trim().toLowerCase());
+          if (!acct || acct.password !== password) {
+            throw new UnauthorizedError('Invalid email or password.', 'INVALID_CREDENTIALS');
+          }
+          return { ...acct, idToken: 'tok_yash' };
+        },
+      },
+      initialAdminEmail: 'yash@admin.com',
+    });
+    await expect(deniedAuth.login('yash@admin.com', 'yash@admin.com')).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
   });
 });

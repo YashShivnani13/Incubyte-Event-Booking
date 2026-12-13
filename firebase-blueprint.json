@@ -9,11 +9,21 @@
         "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
         "role": { "type": "string", "enum": ["user", "admin"] },
-        "passwordHash": { "type": "string", "minLength": 10, "maxLength": 512 },
+        "passwordHash": { "type": "string", "minLength": 0, "maxLength": 512 },
         "createdAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
         "updatedAtIso": { "type": "string", "format": "date-time", "maxLength": 40 }
       },
       "required": ["uid", "email", "displayName", "role", "passwordHash", "createdAtIso", "updatedAtIso"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Out-of-band administrator privilege marker keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 }
+      },
+      "required": ["uid"]
     },
     "Event": {
       "title": "Event",
@@ -25,6 +35,8 @@
         "title": { "type": "string", "minLength": 2, "maxLength": 120 },
         "venue": { "type": "string", "minLength": 2, "maxLength": 140 },
         "googleMapsUrl": { "type": "string", "maxLength": 500 },
+        "stageLineup": { "type": "string", "maxLength": 600 },
+        "venueAbout": { "type": "string", "maxLength": 600 },
         "category": { "type": "string", "enum": ["concert", "conference", "sports", "theatre"] },
         "description": { "type": "string", "minLength": 4, "maxLength": 1000 },
         "imageUrl": { "type": "string", "maxLength": 512 },
@@ -53,6 +65,16 @@
         "updatedAtIso"
       ]
     },
+    "EventCodeLock": {
+      "title": "EventCodeLock",
+      "description": "Uniqueness lock document keyed by normalized uppercase eventCode.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAtIso": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["eventId", "createdAtIso"]
+    },
     "Booking": {
       "title": "Booking",
       "description": "Personal multi-ticket reservation linked to an attendee and an event.",
@@ -73,11 +95,16 @@
         "tier": { "type": "string", "maxLength": 64 },
         "tierName": { "type": "string", "maxLength": 64 },
         "unitPricePaise": { "type": "integer" },
+        "subtotalPaise": { "type": "integer" },
+        "convenienceFeePaise": { "type": "integer" },
         "totalPricePaise": { "type": "integer" },
+        "entryQrPayload": { "type": "string", "maxLength": 512 },
+        "shortPassCode": { "type": "string", "maxLength": 32 },
         "status": { "type": "string", "enum": ["confirmed", "cancelled"] },
         "createdAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
         "cancelledAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
-        "checkedInAtIso": { "type": "string", "format": "date-time", "maxLength": 40 }
+        "checkedInAtIso": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "checkedInBy": { "type": "string", "maxLength": 128 }
       },
       "required": [
         "id",
@@ -96,20 +123,46 @@
         "status",
         "createdAtIso"
       ]
+    },
+    "Analytics": {
+      "title": "Analytics",
+      "description": "Pre-aggregated admin overview metrics.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "totalEvents": { "type": "integer" },
+        "totalBookings": { "type": "integer" },
+        "confirmedBookings": { "type": "integer" },
+        "ticketsSold": { "type": "integer" },
+        "confirmedRevenuePaise": { "type": "integer" },
+        "updatedAtIso": { "type": "string", "format": "date-time", "maxLength": 40 }
+      }
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
-      "description": "Server-managed user credentials and role records (never exposed directly to clients)."
+      "description": "Authenticated user profile and role records."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Administrator role markers."
     },
     "/events/{eventId}": {
       "schema": { "$ref": "#/entities/Event" },
       "description": "Event catalog documents with atomic seat counts."
     },
+    "/eventCodes/{eventCode}": {
+      "schema": { "$ref": "#/entities/EventCodeLock" },
+      "description": "Unique event code reservation documents."
+    },
     "/bookings/{bookingId}": {
       "schema": { "$ref": "#/entities/Booking" },
       "description": "User ticket booking records with confirmed/cancelled states."
+    },
+    "/analytics/{docId}": {
+      "schema": { "$ref": "#/entities/Analytics" },
+      "description": "Cached administrator overview aggregate counters."
     }
   }
 }

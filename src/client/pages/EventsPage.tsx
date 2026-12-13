@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { filterUpcomingEvents, type EventCategory, type EventRecord } from '../../shared/index.ts';
+import { ApiRequestError } from '../api/types.ts';
 import { EventCard } from '../components/EventCard.tsx';
 import { LoadingSpinner } from '../components/LoadingSpinner.tsx';
 import { PlatformNumbersSection } from '../components/PlatformNumbersSection.tsx';
@@ -18,10 +19,11 @@ const CATEGORIES: readonly ('all' | EventCategory)[] = [
 
 export function EventsPage() {
   const { api } = useAuth();
-  const { t } = useI18n();
+  const { t, translateError } = useI18n();
 
   const [allEvents, setAllEvents] = useState<EventRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | EventCategory>('all');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -33,6 +35,7 @@ export function EventsPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadError(null);
 
     void api
       .listEvents()
@@ -42,9 +45,14 @@ export function EventsPage() {
           setLoading(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (active) {
           setAllEvents([]);
+          if (err instanceof ApiRequestError) {
+            setLoadError(translateError(err.code, err.message));
+          } else {
+            setLoadError(translateError('INTERNAL_ERROR'));
+          }
           setLoading(false);
         }
       });
@@ -52,7 +60,7 @@ export function EventsPage() {
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, translateError]);
 
   const events = useMemo(() => {
     const minPaise =
@@ -211,6 +219,13 @@ export function EventsPage() {
         >
           <LoadingSpinner size="lg" centered />
         </div>
+      ) : loadError ? (
+        <section
+          role="alert"
+          className="bg-red-50 border border-red-300 rounded-xl p-6 text-center space-y-2"
+        >
+          <p className="text-sm font-semibold text-red-900">{loadError}</p>
+        </section>
       ) : events.length === 0 ? (
         <section className="bg-white border border-slate-300 rounded-xl p-6 sm:p-10 text-center space-y-3">
           <h2 className="font-display text-lg font-semibold text-slate-900">

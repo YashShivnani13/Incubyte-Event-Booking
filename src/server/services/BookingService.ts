@@ -11,11 +11,15 @@ import { parseEntryQrPayload, validateTicketTier } from '../../shared/validators
 import type { IBookingStore, IEventStore, IUserStore } from '../repositories/interfaces.ts';
 
 export class BookingService {
-  constructor(
-    private readonly bookingStore: IBookingStore,
-    private readonly eventStore: IEventStore,
-    private readonly userStore: IUserStore,
-  ) {}
+  private readonly bookingStore: IBookingStore;
+  private readonly eventStore: IEventStore;
+  private readonly userStore: IUserStore;
+
+  constructor(bookingStore: IBookingStore, eventStore: IEventStore, userStore: IUserStore) {
+    this.bookingStore = bookingStore;
+    this.eventStore = eventStore;
+    this.userStore = userStore;
+  }
 
   private async assertAdmin(actorUid: string, preloadedActor?: PublicUser): Promise<void> {
     if (preloadedActor && preloadedActor.uid === actorUid) {

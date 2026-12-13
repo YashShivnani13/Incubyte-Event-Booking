@@ -890,6 +890,12 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       ADMIN_CANNOT_BOOK: 'Administrators cannot book tickets.',
       AUTH_PROVIDER_DISABLED:
         'Email/Password sign-in is disabled in your authentication console settings. Enable Email/Password sign-in and try again.',
+      AUTH_PROVIDER_CONFIG_ERROR:
+        'Authentication is not configured for this project. Enable Email/Password sign-in in your authentication console and redeploy.',
+      FIRESTORE_PERMISSION_DENIED:
+        'Database permission denied. Deploy the updated database security rules and try again.',
+      API_UNAVAILABLE:
+        'Unable to reach the backend API server. Ensure the Node/Express server is deployed and running.',
       USER_DISABLED: 'This account has been disabled.',
       TOO_MANY_ATTEMPTS: 'Too many failed sign-in attempts. Please wait a moment and try again.',
       AUTH_SERVICE_UNREACHABLE: 'Unable to reach the authentication service. Please try again.',
@@ -1419,6 +1425,12 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       ADMIN_CANNOT_BOOK: 'एडमिन खाते से टिकट बुक नहीं किए जा सकते।',
       AUTH_PROVIDER_DISABLED:
         'प्रमाणीकरण कंसोल में ईमेल/पासवर्ड साइन-इन बंद है। कृपया ईमेल/पासवर्ड विकल्प चालू करें और पुनः प्रयास करें।',
+      AUTH_PROVIDER_CONFIG_ERROR:
+        'इस प्रोजेक्ट के लिए प्रमाणीकरण कॉन्फ़िगर नहीं है। अपने प्रमाणीकरण कंसोल में ईमेल/पासवर्ड साइन-इन चालू करें।',
+      FIRESTORE_PERMISSION_DENIED:
+        'डेटाबेस अनुमति अस्वीकृत हुई। कृपया अपडेट किए गए डेटाबेस सुरक्षा नियम डिप्लॉय करें और पुनः प्रयास करें।',
+      API_UNAVAILABLE:
+        'बैकएंड API सर्वर से संपर्क नहीं हो पा रहा है। कृपया सुनिश्चित करें कि सर्वर चल रहा है।',
       USER_DISABLED: 'यह खाता बंद कर दिया गया है।',
       TOO_MANY_ATTEMPTS: 'बहुत अधिक असफल प्रयास। कृपया कुछ क्षण बाद पुनः प्रयास करें।',
       AUTH_SERVICE_UNREACHABLE: 'प्रमाणीकरण सेवा से संपर्क नहीं हो पा रहा है। कृपया पुनः प्रयास करें।',

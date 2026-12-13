@@ -54,20 +54,71 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const res = await fetch(path, {
-    ...init,
-    headers,
-    credentials: 'include',
-  });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      headers,
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiRequestError(
+      503,
+      'API_UNAVAILABLE',
+      'Unable to reach the backend API server.',
+    );
+  }
 
-  const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  let payload: Record<string, unknown> = {};
+  let parsedValidJson = false;
+  if (typeof res.text === 'function') {
+    const text = await res.text();
+    if (text) {
+      try {
+        const parsed = JSON.parse(text) as unknown;
+        if (parsed && typeof parsed === 'object') {
+          payload = parsed as Record<string, unknown>;
+          parsedValidJson = true;
+        }
+      } catch {
+        parsedValidJson = false;
+      }
+    }
+  } else {
+    try {
+      const parsed = (await res.json()) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        payload = parsed as Record<string, unknown>;
+        parsedValidJson = true;
+      }
+    } catch {
+      parsedValidJson = false;
+    }
+  }
+
   if (!res.ok) {
+    if (!parsedValidJson) {
+      throw new ApiRequestError(
+        res.status || 503,
+        'API_UNAVAILABLE',
+        'Unable to reach the backend API server.',
+      );
+    }
     throw new ApiRequestError(
       res.status,
       typeof payload.code === 'string' ? payload.code : 'INTERNAL_ERROR',
       typeof payload.error === 'string' ? payload.error : 'Request failed.',
     );
   }
+
+  if (!parsedValidJson) {
+    throw new ApiRequestError(
+      503,
+      'API_UNAVAILABLE',
+      'Unable to reach the backend API server.',
+    );
+  }
+
   return payload as T;
 }
 
@@ -77,7 +128,7 @@ export class HttpApiClient implements IApiClient {
   async getSessionUser(): Promise<PublicUser | null> {
     return this.cache.getOrFetch('auth:me', CACHE_TTL.AUTH_ME_MS, async () => {
       const data = await requestJson<{ user: PublicUser | null }>('/api/auth/me');
-      return data.user;
+      return data.user ?? null;
     });
   }
 
@@ -87,10 +138,13 @@ export class HttpApiClient implements IApiClient {
     password: string;
   }): Promise<PublicUser> {
     this.cache.clear();
-    const data = await requestJson<{ user: PublicUser; token?: string }>('/api/auth/register', {
+    const data = await requestJson<{ user?: PublicUser; token?: string }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(input),
     });
+    if (!data?.user) {
+      throw new ApiRequestError(503, 'API_UNAVAILABLE', 'Unable to reach the backend API server.');
+    }
     if (data.token) {
       writeStoredToken(data.token);
     }
@@ -100,10 +154,13 @@ export class HttpApiClient implements IApiClient {
 
   async login(email: string, password: string): Promise<PublicUser> {
     this.cache.clear();
-    const data = await requestJson<{ user: PublicUser; token?: string }>('/api/auth/login', {
+    const data = await requestJson<{ user?: PublicUser; token?: string }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
+    if (!data?.user) {
+      throw new ApiRequestError(503, 'API_UNAVAILABLE', 'Unable to reach the backend API server.');
+    }
     if (data.token) {
       writeStoredToken(data.token);
     }
@@ -113,10 +170,13 @@ export class HttpApiClient implements IApiClient {
 
   async demoUserLogin(): Promise<PublicUser> {
     this.cache.clear();
-    const data = await requestJson<{ user: PublicUser; token?: string }>('/api/auth/demo', {
+    const data = await requestJson<{ user?: PublicUser; token?: string }>('/api/auth/demo', {
       method: 'POST',
       body: JSON.stringify({}),
     });
+    if (!data?.user) {
+      throw new ApiRequestError(503, 'API_UNAVAILABLE', 'Unable to reach the backend API server.');
+    }
     if (data.token) {
       writeStoredToken(data.token);
     }

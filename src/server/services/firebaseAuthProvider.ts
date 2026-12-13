@@ -11,6 +11,14 @@ export interface FirebaseAuthIdentity {
   email: string;
   displayName: string;
   idToken: string;
+  refreshToken?: string;
+}
+
+export interface RefreshedFirebaseToken {
+  uid: string;
+  idToken: string;
+  refreshToken: string;
+  expiresInSec: number;
 }
 
 export interface IFirebaseAuthProvider {
@@ -27,6 +35,7 @@ export interface IFirebaseAuthProvider {
     idToken: string;
     displayName: string;
   }): Promise<void>;
+  refreshIdToken?(refreshToken: string): Promise<RefreshedFirebaseToken>;
 }
 
 interface IdentityToolkitErrorBody {
@@ -38,12 +47,14 @@ interface IdentityToolkitErrorBody {
 
 interface IdentityToolkitSignUpResponse {
   idToken: string;
+  refreshToken?: string;
   email: string;
   localId: string;
 }
 
 interface IdentityToolkitSignInResponse {
   idToken: string;
+  refreshToken?: string;
   email: string;
   localId: string;
   displayName?: string;
@@ -52,13 +63,15 @@ interface IdentityToolkitSignInResponse {
 const IDENTITY_TOOLKIT_BASE = 'https://identitytoolkit.googleapis.com/v1';
 
 export class FirebaseIdentityToolkitProvider implements IFirebaseAuthProvider {
-  constructor(
-    private readonly apiKey: string,
-    private readonly fetchImpl: typeof fetch = fetch,
-  ) {
+  private readonly apiKey: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(apiKey: string, fetchImpl: typeof fetch = fetch) {
     if (!apiKey.trim()) {
       throw new Error('Firebase API key is required for FirebaseIdentityToolkitProvider.');
     }
+    this.apiKey = apiKey;
+    this.fetchImpl = fetchImpl;
   }
 
   async signUp(params: {
@@ -85,6 +98,7 @@ export class FirebaseIdentityToolkitProvider implements IFirebaseAuthProvider {
       email: (data.email || cleanEmail).trim().toLowerCase(),
       displayName: cleanName || cleanEmail.split('@')[0] || 'Member',
       idToken: data.idToken,
+      refreshToken: data.refreshToken,
     };
   }
 
@@ -104,6 +118,7 @@ export class FirebaseIdentityToolkitProvider implements IFirebaseAuthProvider {
       email: (data.email || cleanEmail).trim().toLowerCase(),
       displayName: data.displayName?.trim() || cleanEmail.split('@')[0] || 'Member',
       idToken: data.idToken,
+      refreshToken: data.refreshToken,
     };
   }
 
@@ -113,6 +128,35 @@ export class FirebaseIdentityToolkitProvider implements IFirebaseAuthProvider {
       displayName: params.displayName.trim(),
       returnSecureToken: false,
     });
+  }
+
+  async refreshIdToken(refreshToken: string): Promise<RefreshedFirebaseToken> {
+    const url = `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(this.apiKey)}`;
+    const body = new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+    });
+    const response = await this.fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+    });
+    const data = (await response.json().catch(() => ({}))) as {
+      id_token?: string;
+      refresh_token?: string;
+      user_id?: string;
+      expires_in?: string;
+      error?: { message?: string };
+    };
+    if (!response.ok || !data.id_token || !data.user_id) {
+      throw new UnauthorizedError('Session expired. Please sign in again.', 'UNAUTHORIZED');
+    }
+    return {
+      uid: data.user_id,
+      idToken: data.id_token,
+      refreshToken: data.refresh_token || refreshToken,
+      expiresInSec: Number(data.expires_in) || 3600,
+    };
   }
 
   private async postJson<T>(endpoint: string, payload: Record<string, unknown>): Promise<T> {
@@ -161,6 +205,19 @@ export class FirebaseIdentityToolkitProvider implements IFirebaseAuthProvider {
         'Email/Password sign-in is disabled in Firebase Authentication settings.',
       );
     }
+    if (
+      code === 'CONFIGURATION_NOT_FOUND' ||
+      code === 'API_KEY_INVALID' ||
+      code === 'PROJECT_NOT_FOUND' ||
+      rawMessage?.includes('API key not valid')
+    ) {
+      console.error('[stagepass-api] Firebase Auth configuration error:', rawMessage);
+      return new AppError(
+        500,
+        'AUTH_PROVIDER_CONFIG_ERROR',
+        'Firebase Authentication is not configured for this project. Enable Email/Password sign-in in Firebase Console.',
+      );
+    }
     if (code === 'INVALID_EMAIL') {
       return new ValidationError('Please enter a valid email address.', 'INVALID_EMAIL');
     }
@@ -176,6 +233,9 @@ export class FirebaseIdentityToolkitProvider implements IFirebaseAuthProvider {
         'TOO_MANY_ATTEMPTS',
         'Too many failed sign-in attempts. Please wait a moment and try again.',
       );
+    }
+    if (rawMessage) {
+      console.error('[stagepass-api] Firebase Auth error:', rawMessage);
     }
     return new AppError(502, 'AUTH_PROVIDER_ERROR', 'Authentication request failed. Please try again.');
   }

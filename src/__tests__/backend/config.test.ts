@@ -57,6 +57,40 @@ describe('Server Config & Frontend Secret Isolation', () => {
     expect(enabledDemoConfig.disableDemoLogin).toBe(false);
   });
 
+  it('parses FIREBASE_WEBAPP_CONFIG and optional FIREBASE_DATABASE_ID cleanly', () => {
+    const config = loadServerConfig({
+      FIREBASE_WEBAPP_CONFIG: JSON.stringify({
+        apiKey: 'app-hosting-key',
+        authDomain: 'hosted-app.firebaseapp.com',
+        projectId: 'hosted-app',
+        storageBucket: 'hosted-app.firebasestorage.app',
+        messagingSenderId: '987654',
+        appId: '1:987654:web:xyz',
+        firestoreDatabaseId: 'custom-db',
+      }),
+    });
+
+    expect(config.firebaseConfig).toEqual({
+      apiKey: 'app-hosting-key',
+      authDomain: 'hosted-app.firebaseapp.com',
+      projectId: 'hosted-app',
+      storageBucket: 'hosted-app.firebasestorage.app',
+      messagingSenderId: '987654',
+      appId: '1:987654:web:xyz',
+      databaseId: 'custom-db',
+    });
+
+    const defaultDbConfig = loadServerConfig({
+      FIREBASE_WEBAPP_CONFIG: JSON.stringify({
+        apiKey: 'app-hosting-key',
+        projectId: 'hosted-app',
+        appId: '1:987654:web:xyz',
+        firestoreDatabaseId: '(default)',
+      }),
+    });
+    expect(defaultDbConfig.firebaseConfig?.databaseId).toBeUndefined();
+  });
+
   it('never references Firebase or API keys inside src/client', () => {
     const clientRoot = path.resolve(process.cwd(), 'src', 'client');
     const stack = [clientRoot];

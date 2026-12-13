@@ -44,6 +44,7 @@ import {
   validateTicketTier,
 } from '../../shared/validators.ts';
 import type { ServerConfig } from '../config/env.ts';
+import { FirestoreRestStore } from './FirestoreRestStore.ts';
 import type { AtomicCheckInResult, IAppStore } from './interfaces.ts';
 
 function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
@@ -77,13 +78,12 @@ export class FirestoreStore implements IAppStore {
     this.db = db;
   }
 
-  static fromServerConfig(config: ServerConfig): FirestoreStore {
+  static fromServerConfig(config: ServerConfig): IAppStore {
     if (!config.firebaseConfig) {
       throw new Error('Firebase Firestore configuration is not set in server environment.');
     }
 
-    const app: FirebaseApp = getApps()[0] ?? initializeApp(config.firebaseConfig);
-    return new FirestoreStore(getFirestore(app));
+    return new FirestoreRestStore(config.firebaseConfig);
   }
 
   async getUserById(uid: string): Promise<StoredUserRecord | null> {

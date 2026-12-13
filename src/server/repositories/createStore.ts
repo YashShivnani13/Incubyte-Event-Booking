@@ -35,9 +35,10 @@ export async function createConfiguredStore(config: ServerConfig): Promise<{
   return { store, label };
 }
 
-async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Promise<void> {
-  const userCount = await store.countUsers();
-  let adminUid = 'seed-admin';
+export async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Promise<void> {
+  try {
+    const userCount = await store.countUsers();
+    let adminUid = 'seed-admin';
 
   if (config.initialAdminEmail) {
     const existingConfiguredAdmin = await store.getUserByEmail(config.initialAdminEmail);
@@ -142,5 +143,11 @@ async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Pr
     for (const evt of initialEvents) {
       await store.createEvent(adminUid, evt);
     }
+    }
+  } catch (err) {
+    console.warn(
+      '[stagepass-api] Initial store seed skipped:',
+      err instanceof Error ? err.message : err,
+    );
   }
 }

@@ -12,29 +12,23 @@ i want you to make a .md file in that store all the prompts i give you from now 
 Setup my firebase firestore as local database i will provide the essential credentials to secrets. also do not store any secret in frontend and i will push this project into github so make the code structure as per that and don't leave any secrets in open. i want to make a free app so use only free features
 ```
 
-## Prompt 3 — 2026-12-12T00:07:47-08:00
-```text
-why are you asking for SESSION_SECRET, FIRESTORE_EMULATOR_HOST, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY,FIREBASE_SERVICE_ACCOUNT_JSON
 
-don't make any changes just tell me
-```
-
-## Prompt 4 — 2026-12-12T00:09:53-08:00
+## Prompt 3 — 2026-12-12T00:09:53-08:00
 ```text
-i do not want to give any of those don't ask me those remove that. connect my firebase firestore to the project with these details and don't store any api or secrets in frontend
+connect my firebase firestore to the project with these details and don't store any api or secrets in frontend
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBHXCOAUqgHmrxoSimpOsb-uJeGHbsafWs",
-  authDomain: "incubyte-ebp.firebaseapp.com",
-  projectId: "incubyte-ebp",
-  storageBucket: "incubyte-ebp.firebasestorage.app",
-  messagingSenderId: "871531501536",
-  appId: "1:871531501536:web:4330c5fdf30e8f5c40bd85",
-  measurementId: "G-C3R3PLM90M"
+  apiKey: ,
+  authDomain: ,
+  projectId: ,
+  storageBucket: ,
+  messagingSenderId: ,
+  appId: ,
+  measurementId: 
 };
 ```
 
-## Prompt 5 — 2026-12-12T00:15:42-08:00
+## Prompt 4 — 2026-12-12T00:15:42-08:00
 ```text
 i want to make login/sign up page more interactive. i am providing you html,css and js codes use those and make it look more better and professional.
 
@@ -354,147 +348,111 @@ JS
 })();
 ```
 
-## Prompt 6 — 2026-12-12T00:24:03-08:00
+## Prompt 5 — 2026-12-12T00:24:03-08:00
 ```text
 now in user dashboard  i want the user to see Upcoming Events, a area called Our Platform in Numbers and add demo numbers in this (write a small line there the numbers are demo), a area where Blogs & Stories will be there and in footer i want app name/logo, a event button, terms & conditions, privacy policy, buy a ticket, how to buy a ticket, write a review and a copyright label
 ```
 
-## Prompt 7 — 2026-12-12T00:31:26-08:00
+## Prompt 6 — 2026-12-12T00:31:26-08:00
 ```text
 make a settings button the language switch option will be there, user profile info can be changed from there and sign out button should be there.
 make ticket booking more professinal and when user books a ticket he should be able to select tier with different price, number of tickets, and a small bill should be visible below. in my bookings user gets a entry qr for the ticket he has booked
 ```
 
-## Prompt 8 — 2026-12-12T00:38:06-08:00
+## Prompt 7 — 2026-12-12T00:38:06-08:00
 ```text
 remove these from here and in setting user should not be able to change his email
 ```
 
-## Prompt 9 — 2026-12-12T00:58:32-08:00
-```text
-give yash@admin.com admin role
-```
 
-## Prompt 10 — 2026-12-12T02:55:04-08:00
+## Prompt 8 — 2026-12-12T02:55:04-08:00
 ```text
 use solid colours don't use pastel colours. and use professional font everywhere.
 ```
 
-## Prompt 11 — 2026-12-12T03:02:00-08:00
+## Prompt 9 — 2026-12-12T03:02:00-08:00
 ```text
 audit this whole website for ai content or ai like ui. don't change anything just check and tell me with proper page and position and why it looks like ai.
 verify and check, you can also use external resources for checking.
 ```
 
-## Prompt 12 — 2026-12-12T03:12:00-08:00
+## Prompt 10 — 2026-12-12T03:12:00-08:00
 ```text
 the audit looks good and helpful and i want you to change all the content and ui features as you flagged in audit. and report me what changes you made. and don't change anything extra just change what you told in audit.
 ```
 
-## Prompt 13 — 2026-12-12T03:23:49-08:00
+## Prompt 11 — 2026-12-12T03:23:49-08:00
 ```text
 in my bookings and events the date and time should be highlighted in solid colour to make it look important. and also the location and there should be option to redirect and open the location in google maps
 ```
 
-## Prompt 14 — 2026-12-12T03:27:21-08:00
-```text
-no not highlight like this just change the font colour to a solid colour like red and for location u can decide what looks best
-```
 
-## Prompt 15 — 2026-12-12T08:15:00-08:00
+## Prompt 12 — 2026-12-12T08:15:00-08:00
 ```text
 when admin creates a event he should be able to add location link of google maps, define different ticket tiers and its prices. in events admin should not be able to book ticket he can see the event from there and in place of view and book it should be view and edit. he can edit events from there. and he can see details of each event with who has booked which event and how many seats. and in place of my bookings in admin there should be qr scanner where he can scan the qr of users.
 ```
 
-## Prompt 16 — 2026-12-12T08:40:00-08:00
-```text
-my app is already connected with firebase but when i am trying to login in it shows wrong email/password why??
-```
 
-## Prompt 17 — 2026-12-12T08:52:00-08:00
-```text
-i want to switch login/registration to use Firebase Authentication
-```
 
-## Prompt 18 — 2026-12-12T09:05:00-08:00
-```text
-is firebase connected now??
-```
-
-## Prompt 19 — 2026-12-12T09:18:00-08:00
+## Prompt 13 — 2026-12-12T09:18:00-08:00
 ```text
 connect firebase authentication. 
 
 and in qr scanner camera is not working its showing this error Camera permission was denied or no camera was detected. Use QR image upload or manual Pass ID entry.
 ```
 
-## Prompt 20 — 2026-12-12T09:42:30-08:00
+## Prompt 14 — 2026-12-12T09:42:30-08:00
 ```text
 in events view each event should have who's taking the stage, about the venue, start timing of event (should be easily visible), things to know, more (terms & conditions, faqs)
 
 and make whole whole app optimized for mobile for big divs make it small and fit them in
 ```
 
-## Prompt 21 — 2026-12-12T09:49:51-08:00
-```text
-save my last prompt in prompts.md and do same now for all the prompts except this one
 
-i want to login in as admin yash@admin.com with this same as password how can i do that and i get admin role
-```
-
-## Prompt 22 — 2026-12-12T09:55:48-08:00
+## Prompt 15 — 2026-12-12T09:55:48-08:00
 ```text
 Who's Taking the Stage, About the Venue, and other should not be visible on event card
 ```
 
-## Prompt 23 — 2026-12-12T10:13:06-08:00
+## Prompt 16 — 2026-12-12T10:13:06-08:00
 ```text
 the background looks empty and dull use cool doodles in this white background to make it look attractive don't use doodles that look like ai you can take external reference.
 
 when user books ticket he should get a ticket booked screen that impresses him with a good animation take external refrences
 ```
 
-## Prompt 24 — 2026-12-12T11:10:42-08:00
+## Prompt 17 — 2026-12-12T11:10:42-08:00
 ```text
 add recent prompts in prompts.md and i want to push this repo in github give a commit msg
 ```
 
-## Prompt 25 — 2026-12-13T00:27:01-08:00
+## Prompt 18 — 2026-12-13T00:27:01-08:00
 ```text
 in view & book events right side ticket price card should be fixed and should not scroll down when user is seeing event details it should be fixed on screen by reducing size or content  and in final ticket booking animation also fix it in single page so that user should not need to scroll down
 
 and footer should only be in events dashboard
 
-store this prompt in prompts.md
 ```
 
-## Prompt 26 — 2026-12-13T00:35:46-08:00
+## Prompt 19 — 2026-12-13T00:35:46-08:00
 ```text
 implement caching on our website and add a loading spinner wherever anything is loading
 ```
 
-## Prompt 27 — 2026-12-13T00:50:55-08:00
+## Prompt 20 — 2026-12-13T00:50:55-08:00
 ```text
 audit the app for its firebase reads and writes . tell me in detail how it is using them and suggest me its optimization fix
 ```
 
-## Prompt 28 — 2026-12-13T00:54:30-08:00
+## Prompt 21 — 2026-12-13T00:54:30-08:00
 ```text
 implement the optimization as you suggested starting with server-side caching + duplicate users/{uid} read removal + client-side filtering on EventsPage + deleteEvent/shortPassCode query fixes
 
-
-also store this and prompt that i gave before this in prompts.md
 ```
 
-## Prompt 29 — 2026-12-13T01:03:00-08:00
-```text
-is anything you suggested is left??
-```
 
-## Prompt 30 — 2026-12-13T01:05:01-08:00
+## Prompt 22 — 2026-12-13T01:05:01-08:00
 ```text
 implement optimization start with getAdminOverview aggregates & pagination, then Splitting past events out of public events reads and then do minor cleanups as you suggested 
 
-store this prompt in prompts.md
 ```
-

@@ -2,6 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ForbiddenError, UnauthorizedError } from '../../shared/errors.ts';
 import type { PublicUser } from '../../shared/types.ts';
 import type { AuthService } from '../services/AuthService.ts';
+import { runWithFirebaseIdToken } from '../services/firebaseRequestContext.ts';
 import { verifySessionToken } from '../services/sessionToken.ts';
 
 export const SESSION_COOKIE_NAME = 'stagepass_session';
@@ -50,9 +51,22 @@ export function asyncHandler(
   };
 }
 
+const PUBLIC_AUTH_MUTATION_PATHS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/demo',
+  '/auth/logout',
+]);
+
 export function createAuthMiddlewares(sessionSecret: string, authService: AuthService) {
   const attachAuth: RequestHandler = async (req, _res, next) => {
     try {
+      const normalizedPath = req.path.replace(/^\/api/, '');
+      if (PUBLIC_AUTH_MUTATION_PATHS.has(normalizedPath)) {
+        next();
+        return;
+      }
+
       const token = extractTokenFromRequest(req);
       if (!token) {
         next();
@@ -63,17 +77,31 @@ export function createAuthMiddlewares(sessionSecret: string, authService: AuthSe
         next();
         return;
       }
-      const liveUser = await authService.getPublicUser(payload.uid);
-      if (liveUser) {
-        (req as AuthenticatedRequest).authUser = {
-          uid: liveUser.uid,
-          role: liveUser.role,
-          user: liveUser,
-        };
+
+      const fbIdToken = await authService.resolveFirebaseIdToken(payload.uid, payload.fb);
+      if (authService.hasFirebaseAuth() && !fbIdToken) {
+        next();
+        return;
       }
-      next();
+
+      await runWithFirebaseIdToken(fbIdToken, async () => {
+        try {
+          const liveUser = await authService.getPublicUser(payload.uid);
+          if (liveUser) {
+            (req as AuthenticatedRequest).authUser = {
+              uid: liveUser.uid,
+              role: liveUser.role,
+              user: liveUser,
+            };
+          }
+        } catch (err) {
+          console.warn('[stagepass-api] Failed to restore session user; continuing unauthenticated:', err);
+        }
+        next();
+      });
     } catch (err) {
-      next(err);
+      console.warn('[stagepass-api] Failed to restore session user; continuing unauthenticated:', err);
+      next();
     }
   };
 

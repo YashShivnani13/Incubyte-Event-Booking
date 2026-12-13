@@ -1,5 +1,5 @@
 {
-  "name": " Stagepass v1.2",
+  "name": "Stagepass v1.1",
   "description": "Event ticket booking platform with live seat availability, search and filtering, personal booking management, and admin event controls.",
   "requestFramePermissions": [
     "camera"

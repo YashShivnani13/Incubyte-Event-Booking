@@ -14,11 +14,13 @@ import {
 import type { IEventStore, IUserStore } from '../repositories/interfaces.ts';
 
 export class EventService {
-  constructor(
-    private readonly eventStore: IEventStore,
-    private readonly userStore: IUserStore,
-    private readonly _reserved?: unknown,
-  ) {}
+  private readonly eventStore: IEventStore;
+  private readonly userStore: IUserStore;
+
+  constructor(eventStore: IEventStore, userStore: IUserStore, _reserved?: unknown) {
+    this.eventStore = eventStore;
+    this.userStore = userStore;
+  }
 
   private async assertAdmin(actorUid: string, preloadedActor?: PublicUser): Promise<void> {
     if (preloadedActor && preloadedActor.uid === actorUid) {

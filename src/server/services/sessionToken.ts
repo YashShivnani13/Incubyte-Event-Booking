@@ -4,6 +4,7 @@ import type { UserRole } from '../../shared/types.ts';
 export interface SessionTokenPayload {
   uid: string;
   role: UserRole;
+  fb?: string;
 }
 
 export function signSessionToken(payload: SessionTokenPayload, secret: string): string {
@@ -23,7 +24,11 @@ export function verifySessionToken(token: string, secret: string): SessionTokenP
       typeof decoded.uid === 'string' &&
       (decoded.role === 'user' || decoded.role === 'admin')
     ) {
-      return { uid: decoded.uid, role: decoded.role };
+      return {
+        uid: decoded.uid,
+        role: decoded.role,
+        ...(typeof decoded.fb === 'string' && decoded.fb ? { fb: decoded.fb } : {}),
+      };
     }
     return null;
   } catch {

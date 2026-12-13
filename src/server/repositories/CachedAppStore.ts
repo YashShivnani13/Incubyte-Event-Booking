@@ -36,6 +36,7 @@ const DEFAULT_OPTIONS: Required<Omit<CachedAppStoreOptions, 'now'>> = {
  * underlying store and immediately invalidate affected cache entries.
  */
 export class CachedAppStore implements IAppStore {
+  private readonly inner: IAppStore;
   private readonly entries = new Map<string, CacheEntry<unknown>>();
   private readonly inflight = new Map<string, Promise<unknown>>();
   private readonly userTtlMs: number;
@@ -43,10 +44,8 @@ export class CachedAppStore implements IAppStore {
   private readonly bookingsTtlMs: number;
   private readonly now: () => number;
 
-  constructor(
-    private readonly inner: IAppStore,
-    options: CachedAppStoreOptions = {},
-  ) {
+  constructor(inner: IAppStore, options: CachedAppStoreOptions = {}) {
+    this.inner = inner;
     this.userTtlMs = options.userTtlMs ?? DEFAULT_OPTIONS.userTtlMs;
     this.eventsTtlMs = options.eventsTtlMs ?? DEFAULT_OPTIONS.eventsTtlMs;
     this.bookingsTtlMs = options.bookingsTtlMs ?? DEFAULT_OPTIONS.bookingsTtlMs;

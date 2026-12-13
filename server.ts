@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express, { type Express } from 'express';
 import { loadServerConfig } from './src/server/config/env.ts';
 import { createConfiguredStore } from './src/server/repositories/createStore.ts';
@@ -17,7 +18,8 @@ export async function startServer() {
   let registerFrontendRoutes: ((app: Express) => void) | undefined;
 
   if (config.nodeEnv === 'production') {
-    const distDir = path.resolve(import.meta.dirname, 'dist');
+    const serverDir = path.dirname(fileURLToPath(import.meta.url));
+    const distDir = path.resolve(serverDir, 'dist');
     const indexHtmlPath = path.join(distDir, 'index.html');
 
     registerFrontendRoutes = (app: Express) => {
@@ -70,7 +72,7 @@ export async function startServer() {
     sessionSecret: config.sessionSecret,
     storageBackendLabel: label,
     firebaseAuth,
-    initialAdminEmail: config.initialAdminEmail,
+    initialAdminEmail: config.initialAdminEmail || 'yash@admin.com',
     disableDemoLogin: config.disableDemoLogin,
     registerFrontendRoutes,
   });
@@ -85,9 +87,10 @@ export async function startServer() {
   });
 }
 
+const currentFilename = fileURLToPath(import.meta.url);
 const isEntrypoint =
   typeof process.argv[1] === 'string' &&
-  path.resolve(process.argv[1]) === path.resolve(import.meta.filename);
+  path.resolve(process.argv[1]) === path.resolve(currentFilename);
 
 if (isEntrypoint) {
   void startServer().catch((err: unknown) => {
