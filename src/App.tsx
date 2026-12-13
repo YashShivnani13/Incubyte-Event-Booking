@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { HttpApiClient } from './client/api/httpClient.ts';
 import type { IApiClient } from './client/api/types.ts';
+import { LoadingSpinner } from './client/components/LoadingSpinner.tsx';
 import { SiteFooter } from './client/components/SiteFooter.tsx';
 import { Toast, type ToastMessage } from './client/components/Toast.tsx';
 import { TopBar } from './client/components/TopBar.tsx';
@@ -14,14 +15,18 @@ import { BookingsPage } from './client/pages/BookingsPage.tsx';
 import { EventDetailPage } from './client/pages/EventDetailPage.tsx';
 import { EventsPage } from './client/pages/EventsPage.tsx';
 
+function FullscreenLoading() {
+  return (
+    <main className="min-h-screen flex items-center justify-center stagepass-doodle-bg">
+      <LoadingSpinner size="lg" centered />
+    </main>
+  );
+}
+
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, authReady } = useAuth();
   if (!authReady) {
-    return (
-      <main className="min-h-screen flex items-center justify-center stagepass-doodle-bg">
-        <div className="w-10 h-10 rounded-full border-2 border-blue-700 border-t-transparent animate-spin" />
-      </main>
-    );
+    return <FullscreenLoading />;
   }
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -32,7 +37,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function RequireAdmin({ children }: { children: ReactNode }) {
   const { user, authReady } = useAuth();
   if (!authReady) {
-    return null;
+    return <FullscreenLoading />;
   }
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -46,7 +51,7 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 function RequireAttendee({ children }: { children: ReactNode }) {
   const { user, authReady } = useAuth();
   if (!authReady) {
-    return null;
+    return <FullscreenLoading />;
   }
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -60,7 +65,7 @@ function RequireAttendee({ children }: { children: ReactNode }) {
 function HomeRedirect() {
   const { user, authReady } = useAuth();
   if (!authReady) {
-    return null;
+    return <FullscreenLoading />;
   }
   if (!user) {
     return <Navigate to="/auth" replace />;
@@ -83,11 +88,7 @@ function AppRoutes() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const showUserFooter =
-    Boolean(user) &&
-    location.pathname !== '/auth' &&
-    !location.pathname.startsWith('/admin') &&
-    !location.pathname.startsWith('/scanner');
+  const showUserFooter = Boolean(user) && location.pathname === '/events';
 
   return (
     <div className="min-h-screen flex flex-col stagepass-doodle-bg text-slate-900">

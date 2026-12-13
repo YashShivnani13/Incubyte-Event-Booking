@@ -8,6 +8,7 @@ import {
 } from '../../shared/validators.ts';
 import { ApiRequestError } from '../api/types.ts';
 import { LanguageSwitcher } from '../components/LanguageSwitcher.tsx';
+import { LoadingSpinner } from '../components/LoadingSpinner.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/LanguageContext.tsx';
 
@@ -27,7 +28,9 @@ export function AuthPage() {
   if (!authReady) {
     return (
       <main className="min-h-screen w-full stagepass-doodle-bg flex items-center justify-center p-3 sm:p-6">
-        <div className="w-full max-w-[1000px] h-[440px] sm:h-[570px] bg-white border border-slate-300 rounded-[14px] sm:rounded-[20px] animate-pulse" />
+        <div className="w-full max-w-[1000px] h-[440px] sm:h-[570px] bg-white border border-slate-300 rounded-[14px] sm:rounded-[20px] flex items-center justify-center">
+          <LoadingSpinner size="lg" centered />
+        </div>
       </main>
     );
   }
@@ -237,9 +240,10 @@ export function AuthPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 active:scale-[0.99] disabled:opacity-50 rounded-xl transition-all cursor-pointer"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 active:scale-[0.99] disabled:opacity-50 rounded-xl transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    {submitting ? t.auth.signingIn : t.auth.signInButton}
+                    {submitting && <LoadingSpinner size="sm" inline tone="light" />}
+                    <span>{submitting ? t.auth.signingIn : t.auth.signInButton}</span>
                   </button>
                 </form>
 
@@ -424,9 +428,10 @@ export function AuthPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 active:scale-[0.99] disabled:opacity-50 rounded-xl transition-all cursor-pointer"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 active:scale-[0.99] disabled:opacity-50 rounded-xl transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    {submitting ? t.auth.creatingAccount : t.auth.createAccountButton}
+                    {submitting && <LoadingSpinner size="sm" inline tone="light" />}
+                    <span>{submitting ? t.auth.creatingAccount : t.auth.createAccountButton}</span>
                   </button>
                 </form>
 

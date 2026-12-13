@@ -50,9 +50,15 @@ export function createApiApp(options: CreateApiAppOptions): Express {
 
   app.use('/api', attachAuth);
 
-  app.use('/api/auth', createAuthRouter(authService, requireAuth));
+  const preventSharedCache: express.RequestHandler = (_req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    next();
+  };
+
+  app.use('/api/auth', preventSharedCache, createAuthRouter(authService, requireAuth));
   app.get(
     '/api/events/:id/bookings',
+    preventSharedCache,
     requireAdmin,
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const bookings = await bookingService.listEventBookings(
@@ -65,6 +71,7 @@ export function createApiApp(options: CreateApiAppOptions): Express {
 
   app.post(
     '/api/bookings/verify-qr',
+    preventSharedCache,
     requireAdmin,
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
@@ -80,10 +87,11 @@ export function createApiApp(options: CreateApiAppOptions): Express {
   );
 
   app.use('/api/events', createEventRouter(eventService, requireAdmin));
-  app.use('/api/bookings', createBookingRouter(bookingService, requireAuth));
+  app.use('/api/bookings', preventSharedCache, createBookingRouter(bookingService, requireAuth));
 
   app.get(
     '/api/admin/overview',
+    preventSharedCache,
     requireAdmin,
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const overview = await bookingService.getAdminOverview(req.authUser!.uid);

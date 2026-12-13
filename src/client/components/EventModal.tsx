@@ -12,6 +12,7 @@ import {
 } from '../../shared/index.ts';
 import { useI18n } from '../i18n/LanguageContext.tsx';
 import { ApiRequestError } from '../api/types.ts';
+import { LoadingSpinner } from './LoadingSpinner.tsx';
 
 function toLocalDateTimeInputValue(iso?: string): string {
   const date = iso ? new Date(iso) : new Date(Date.now() + 7 * 86_400_000);
@@ -503,9 +504,12 @@ export function EventModal({
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[42px] cursor-pointer"
+              className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[42px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              {saving ? t.admin.saving : isEditing ? t.admin.saveChanges : t.admin.publishEvent}
+              {saving && <LoadingSpinner size="sm" inline tone="light" />}
+              <span>
+                {saving ? t.admin.saving : isEditing ? t.admin.saveChanges : t.admin.publishEvent}
+              </span>
             </button>
           </div>
         </form>

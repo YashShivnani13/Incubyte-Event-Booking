@@ -38,6 +38,7 @@ import {
 } from '../../shared/index.ts';
 import { ApiRequestError } from '../api/types.ts';
 import { EventModal } from '../components/EventModal.tsx';
+import { LoadingSpinner } from '../components/LoadingSpinner.tsx';
 import { SeatAdjustModal } from '../components/SeatAdjustModal.tsx';
 import { TicketBookedScreen } from '../components/TicketBookedScreen.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -149,8 +150,10 @@ export function EventDetailPage({
 
   if (loading) {
     return (
-      <main className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="h-72 sm:h-96 bg-white border border-slate-300 rounded-xl sm:rounded-2xl animate-pulse" />
+      <main className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <div className="h-72 sm:h-96 bg-white border border-slate-300 rounded-xl sm:rounded-2xl flex items-center justify-center">
+          <LoadingSpinner size="lg" centered />
+        </div>
       </main>
     );
   }
@@ -263,7 +266,7 @@ export function EventDetailPage({
   }
 
   return (
-    <main className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8">
+    <main className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
       <Link
         to="/events"
         className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-slate-900 min-h-[36px]"
@@ -272,7 +275,7 @@ export function EventDetailPage({
         <span>{t.details.backToEvents}</span>
       </Link>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 items-start">
         <div className="lg:col-span-7 bg-white border border-slate-300 rounded-xl sm:rounded-2xl overflow-hidden">
           <div className="aspect-[16/9] bg-slate-900">
             {!imgFailed ? (
@@ -519,84 +522,81 @@ export function EventDetailPage({
           </div>
         </div>
 
-        <aside className="lg:col-span-5 bg-white border border-slate-300 rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 lg:sticky lg:top-24">
-          <div className="flex items-baseline justify-between gap-4 pb-4 border-b border-slate-200">
+        <aside
+          data-testid="ticket-price-card"
+          className="lg:col-span-5 bg-white border border-slate-300 rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-3.5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto"
+        >
+          <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-slate-200">
             <div>
-              <div className="text-xs font-medium text-slate-600">{t.details.ticketPriceLabel}</div>
-              <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="text-[11px] font-medium text-slate-600">{t.details.ticketPriceLabel}</div>
+              <div className="font-mono text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
                 {formatInr(isAdmin ? event.ticketPricePaise : bill.unitPricePaise)}
               </div>
             </div>
             <div className="text-right">
-              <div className="text-xs font-medium text-slate-600">{t.details.availableSeatsLabel}</div>
-              <div className="font-mono text-lg font-semibold text-slate-900 tabular-nums">
+              <div className="text-[11px] font-medium text-slate-600">{t.details.availableSeatsLabel}</div>
+              <div className="font-mono text-base sm:text-lg font-semibold text-slate-900 tabular-nums">
                 {event.seatsAvailable} / {event.totalSeats}
               </div>
             </div>
           </div>
 
           {isAdmin ? (
-            <div className="space-y-5">
-              <div className="space-y-1.5">
-                <h2 className="font-display text-base font-bold text-slate-900">
+            <div className="space-y-3.5">
+              <div className="space-y-1">
+                <h2 className="font-display text-sm sm:text-base font-bold text-slate-900">
                   {t.details.adminPanelTitle}
                 </h2>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-xs text-slate-600 leading-snug">
                   {t.details.adminCannotBookNote}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-slate-50">
-                  <div className="text-xs font-medium text-slate-600">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="border border-slate-200 rounded-lg p-2.5 bg-slate-50">
+                  <div className="text-[11px] font-medium text-slate-600">
                     {t.details.eventSummaryBookedSeats}
                   </div>
-                  <div className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+                  <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
                     {bookedSeats}
                   </div>
                 </div>
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-slate-50">
-                  <div className="text-xs font-medium text-slate-600">
+                <div className="border border-slate-200 rounded-lg p-2.5 bg-slate-50">
+                  <div className="text-[11px] font-medium text-slate-600">
                     {t.details.eventSummaryRevenue}
                   </div>
-                  <div className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+                  <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
                     {formatInr(confirmedRevenuePaise)}
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-slate-700">
                   {t.admin.tiersSectionHeading}
                 </div>
-                <div className="space-y-2">
-                  {tierOptions.map((option) => {
-                    const perks = getTierDisplayPerks(option);
-                    return (
-                      <div
-                        key={option.id}
-                        className="flex items-start justify-between gap-3 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs"
-                      >
-                        <div>
-                          <div className="font-semibold text-slate-900">
-                            {getTierDisplayName(option)}
-                          </div>
-                          {perks && <div className="text-slate-600 mt-0.5">{perks}</div>}
-                        </div>
-                        <span className="font-mono font-bold text-slate-900 tabular-nums shrink-0">
-                          {formatInr(option.pricePaise)}
-                        </span>
-                      </div>
-                    );
-                  })}
+                <div className="space-y-1.5">
+                  {tierOptions.map((option) => (
+                    <div
+                      key={option.id}
+                      className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 text-xs"
+                    >
+                      <span className="font-semibold text-slate-900 truncate">
+                        {getTierDisplayName(option)}
+                      </span>
+                      <span className="font-mono font-bold text-slate-900 tabular-nums shrink-0">
+                        {formatInr(option.pricePaise)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-0.5">
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(true)}
-                  className="flex-1 min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-[42px] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Pencil className="w-4 h-4" aria-hidden="true" />
                   <span>{t.details.editThisEvent}</span>
@@ -604,7 +604,7 @@ export function EventDetailPage({
                 <button
                   type="button"
                   onClick={() => setSeatModalOpen(true)}
-                  className="flex-1 min-h-[44px] px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-[42px] px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <SlidersVertical className="w-4 h-4" aria-hidden="true" />
                   <span>{t.details.adjustEventSeats}</span>
@@ -620,10 +620,10 @@ export function EventDetailPage({
               {t.details.soldOutMessage}
             </p>
           ) : (
-            <div className="space-y-5">
-              <div className="space-y-2.5">
-                <div className="text-sm font-semibold text-slate-800">{t.details.selectTier}</div>
-                <div className="space-y-2" role="group" aria-label={t.details.selectTier}>
+            <div className="space-y-3.5">
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-slate-800">{t.details.selectTier}</div>
+                <div className="space-y-1.5" role="group" aria-label={t.details.selectTier}>
                   {tierOptions.map((option) => {
                     const selected = activeTierId === option.id;
                     const multiplierLabel = getTierMultiplierLabel(option);
@@ -635,16 +635,16 @@ export function EventDetailPage({
                         data-testid={`tier-option-${option.id}`}
                         aria-pressed={selected}
                         onClick={() => setTier(option.id)}
-                        className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
+                        className={`w-full text-left px-3 py-2 rounded-lg border transition-colors cursor-pointer ${
                           selected
                             ? 'border-slate-900 bg-slate-900 text-white'
                             : 'border-slate-300 bg-white text-slate-900 hover:border-slate-900'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
                             <span
-                              className={`text-sm font-semibold ${
+                              className={`text-xs sm:text-sm font-semibold truncate ${
                                 selected ? 'text-white' : 'text-slate-900'
                               }`}
                             >
@@ -652,8 +652,8 @@ export function EventDetailPage({
                             </span>
                             {multiplierLabel && (
                               <span
-                                className={`text-[11px] font-mono ${
-                                  selected ? 'text-slate-300' : 'text-slate-600'
+                                className={`text-[11px] font-mono shrink-0 ${
+                                  selected ? 'text-slate-300' : 'text-slate-500'
                                 }`}
                               >
                                 {multiplierLabel}
@@ -661,15 +661,15 @@ export function EventDetailPage({
                             )}
                           </div>
                           <span
-                            className={`font-mono text-sm font-bold tabular-nums ${
+                            className={`font-mono text-xs sm:text-sm font-bold tabular-nums shrink-0 ${
                               selected ? 'text-white' : 'text-slate-900'
                             }`}
                           >
                             {formatInr(option.pricePaise)}
                           </span>
                         </div>
-                        {perks && (
-                          <p className={`text-xs mt-1 ${selected ? 'text-slate-300' : 'text-slate-600'}`}>
+                        {selected && perks && (
+                          <p className="text-[11px] leading-snug mt-0.5 text-slate-300 truncate">
                             {perks}
                           </p>
                         )}
@@ -679,8 +679,8 @@ export function EventDetailPage({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 pt-1">
-                <span className="text-sm font-semibold text-slate-800">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs sm:text-sm font-semibold text-slate-800">
                   {t.details.selectTickets}
                 </span>
                 <div className="inline-flex items-center gap-2">
@@ -695,7 +695,7 @@ export function EventDetailPage({
                   </button>
                   <span
                     data-testid="ticket-quantity"
-                    className="w-10 text-center font-mono text-base font-semibold text-slate-900 tabular-nums"
+                    className="w-8 text-center font-mono text-sm font-semibold text-slate-900 tabular-nums"
                   >
                     {tickets}
                   </span>
@@ -713,36 +713,18 @@ export function EventDetailPage({
 
               <section
                 data-testid="booking-bill"
-                className="bg-white border border-slate-300 rounded-xl p-4 space-y-2.5 text-xs"
+                className="bg-slate-50/70 border border-slate-200 rounded-xl p-3 space-y-1.5 text-xs"
               >
-                <div className="flex items-center gap-1.5 text-slate-900 font-semibold pb-2 border-b border-slate-200">
+                <div className="flex items-center gap-1.5 text-slate-900 font-semibold pb-1.5 border-b border-slate-200">
                   <Receipt className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
                   <span>{t.details.billHeading}</span>
                 </div>
 
                 <div className="flex items-center justify-between text-slate-600">
-                  <span>{t.details.billTier}</span>
-                  <span className="font-semibold text-slate-900">
-                    {selectedTierObj ? getTierDisplayName(selectedTierObj) : bill.tierName}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between text-slate-600">
-                  <span>{t.details.billPricePerTicket}</span>
+                  <span>{selectedTierObj ? getTierDisplayName(selectedTierObj) : bill.tierName}</span>
                   <span className="font-mono tabular-nums text-slate-900">
-                    {formatInr(bill.unitPricePaise)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between text-slate-600">
-                  <span>{t.details.billTickets}</span>
-                  <span className="font-mono tabular-nums text-slate-900">× {bill.tickets}</span>
-                </div>
-
-                <div className="flex items-center justify-between text-slate-600">
-                  <span>{t.details.billSubtotal}</span>
-                  <span className="font-mono tabular-nums text-slate-900">
-                    {formatInr(bill.subtotalPaise)}
+                    {formatInr(bill.unitPricePaise)}{' '}
+                    <span className="font-semibold">× {bill.tickets}</span>
                   </span>
                 </div>
 
@@ -751,11 +733,11 @@ export function EventDetailPage({
                   <span className="font-semibold text-emerald-700">{t.details.billFreeLabel}</span>
                 </div>
 
-                <div className="flex items-center justify-between pt-2.5 border-t border-slate-200 text-sm">
+                <div className="flex items-center justify-between pt-1.5 border-t border-slate-200 text-sm">
                   <span className="font-bold text-slate-900">{t.details.totalLabel}</span>
                   <span
                     data-testid="bill-total"
-                    className="font-mono text-lg font-bold text-slate-900 tabular-nums"
+                    className="font-mono text-base font-bold text-slate-900 tabular-nums"
                   >
                     {formatInr(bill.totalPricePaise)}
                   </span>
@@ -765,7 +747,7 @@ export function EventDetailPage({
               {error && (
                 <p
                   role="alert"
-                  className="text-xs font-medium text-white bg-red-600 border border-red-700 rounded-lg px-3.5 py-2.5"
+                  className="text-xs font-medium text-white bg-red-600 border border-red-700 rounded-lg px-3 py-2"
                 >
                   {error}
                 </p>
@@ -775,9 +757,12 @@ export function EventDetailPage({
                 type="button"
                 disabled={bookingSubmitting}
                 onClick={() => void handleBook()}
-                className="w-full min-h-[46px] px-5 py-3 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-xl transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                {bookingSubmitting ? t.details.bookingInProgress : t.details.bookButton(tickets)}
+                {bookingSubmitting && <LoadingSpinner size="sm" inline tone="light" />}
+                <span>
+                  {bookingSubmitting ? t.details.bookingInProgress : t.details.bookButton(tickets)}
+                </span>
               </button>
             </div>
           )}
@@ -830,10 +815,8 @@ export function EventDetailPage({
           </div>
 
           {bookingsLoading ? (
-            <div className="p-6 space-y-3" aria-busy="true">
-              {[1, 2].map((n) => (
-                <div key={n} className="h-12 bg-slate-200 rounded-lg animate-pulse" />
-              ))}
+            <div className="p-8 flex items-center justify-center" aria-busy="true">
+              <LoadingSpinner size="md" centered />
             </div>
           ) : filteredBookings.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-600">{t.details.attendeesEmpty}</div>

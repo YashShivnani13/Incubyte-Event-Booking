@@ -11,6 +11,7 @@ import {
 } from '../../shared/index.ts';
 import { ApiRequestError } from '../api/types.ts';
 import { EntryQrSvg } from '../components/EntryQrSvg.tsx';
+import { LoadingSpinner } from '../components/LoadingSpinner.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/LanguageContext.tsx';
 
@@ -117,10 +118,11 @@ export function BookingsPage({
       </div>
 
       {loading ? (
-        <div className="space-y-4" aria-busy="true">
-          {[1, 2].map((n) => (
-            <div key={n} className="h-32 bg-white border border-slate-300 rounded-xl animate-pulse" />
-          ))}
+        <div
+          className="bg-white border border-slate-300 rounded-xl p-10 flex items-center justify-center"
+          aria-busy="true"
+        >
+          <LoadingSpinner size="lg" centered />
         </div>
       ) : filteredBookings.length === 0 ? (
         <section className="bg-white border border-slate-300 rounded-xl p-10 text-center space-y-3">
@@ -257,11 +259,16 @@ export function BookingsPage({
                         type="button"
                         disabled={cancellingId === booking.id}
                         onClick={() => void handleCancel(booking.id)}
-                        className="px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg min-h-[40px] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                        className="px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg min-h-[40px] disabled:opacity-50 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                       >
-                        {cancellingId === booking.id
-                          ? t.bookings.cancelling
-                          : t.bookings.cancelBooking}
+                        {cancellingId === booking.id && (
+                          <LoadingSpinner size="sm" inline tone="light" />
+                        )}
+                        <span>
+                          {cancellingId === booking.id
+                            ? t.bookings.cancelling
+                            : t.bookings.cancelBooking}
+                        </span>
                       </button>
                     ) : (
                       booking.status === 'confirmed' &&

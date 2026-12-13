@@ -459,3 +459,17 @@ when user books ticket he should get a ticket booked screen that impresses him w
 add recent prompts in prompts.md and i want to push this repo in github give a commit msg
 ```
 
+## Prompt 25 — 2026-12-13T00:27:01-08:00
+```text
+in view & book events right side ticket price card should be fixed and should not scroll down when user is seeing event details it should be fixed on screen by reducing size or content  and in final ticket booking animation also fix it in single page so that user should not need to scroll down
+
+and footer should only be in events dashboard
+
+store this prompt in prompts.md
+```
+
+## Prompt 26 — 2026-12-13T00:35:46-08:00
+```text
+implement caching on our website and add a loading spinner wherever anything is loading
+```
+

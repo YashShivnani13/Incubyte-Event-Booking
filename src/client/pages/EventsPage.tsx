@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import type { EventCategory, EventRecord } from '../../shared/types.ts';
 import { EventCard } from '../components/EventCard.tsx';
+import { LoadingSpinner } from '../components/LoadingSpinner.tsx';
 import { PlatformNumbersSection } from '../components/PlatformNumbersSection.tsx';
 import { BlogsStoriesSection } from '../components/BlogsStoriesSection.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -199,10 +200,11 @@ export function EventsPage() {
       </section>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6" aria-busy="true">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="h-72 sm:h-80 bg-white border border-slate-300 rounded-xl animate-pulse" />
-          ))}
+        <div
+          className="bg-white border border-slate-300 rounded-xl p-10 flex items-center justify-center"
+          aria-busy="true"
+        >
+          <LoadingSpinner size="lg" centered />
         </div>
       ) : events.length === 0 ? (
         <section className="bg-white border border-slate-300 rounded-xl p-6 sm:p-10 text-center space-y-3">

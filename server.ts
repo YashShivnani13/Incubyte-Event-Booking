@@ -22,7 +22,23 @@ export async function startServer() {
 
     registerFrontendRoutes = (app: Express) => {
       if (fs.existsSync(distDir)) {
-        app.use(express.static(distDir));
+        const hashedAssetsDir = path.join(distDir, 'assets');
+        if (fs.existsSync(hashedAssetsDir)) {
+          app.use(
+            '/assets',
+            express.static(hashedAssetsDir, { maxAge: '1y', immutable: true }),
+          );
+        }
+        const mediaAssetsDir = path.join(distDir, 'src', 'assets');
+        if (fs.existsSync(mediaAssetsDir)) {
+          app.use('/src/assets', express.static(mediaAssetsDir, { maxAge: '1d' }));
+        }
+        app.use(
+          express.static(distDir, {
+            index: false,
+            maxAge: '1h',
+          }),
+        );
       }
       app.get('*', (req, res, next) => {
         if (req.path.startsWith('/api')) {
@@ -33,6 +49,7 @@ export async function startServer() {
           next();
           return;
         }
+        res.set('Cache-Control', 'no-cache');
         res.sendFile(indexHtmlPath);
       });
     };

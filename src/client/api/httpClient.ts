@@ -9,9 +9,19 @@ import type {
   TicketTier,
   UpdateEventInput,
 } from '../../shared/types.ts';
+import { ApiCache } from './apiCache.ts';
 import { ApiRequestError, type IApiClient } from './types.ts';
 
 const TOKEN_STORAGE_KEY = 'stagepass_session_token';
+
+const CACHE_TTL = {
+  AUTH_ME_MS: 30_000,
+  EVENTS_LIST_MS: 30_000,
+  EVENT_ITEM_MS: 30_000,
+  MY_BOOKINGS_MS: 20_000,
+  EVENT_BOOKINGS_MS: 15_000,
+  ADMIN_OVERVIEW_MS: 15_000,
+} as const;
 
 function readStoredToken(): string | null {
   try {
@@ -61,9 +71,13 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
 }
 
 export class HttpApiClient implements IApiClient {
+  constructor(private readonly cache: ApiCache = new ApiCache()) {}
+
   async getSessionUser(): Promise<PublicUser | null> {
-    const data = await requestJson<{ user: PublicUser | null }>('/api/auth/me');
-    return data.user;
+    return this.cache.getOrFetch('auth:me', CACHE_TTL.AUTH_ME_MS, async () => {
+      const data = await requestJson<{ user: PublicUser | null }>('/api/auth/me');
+      return data.user;
+    });
   }
 
   async register(input: {
@@ -71,6 +85,7 @@ export class HttpApiClient implements IApiClient {
     email: string;
     password: string;
   }): Promise<PublicUser> {
+    this.cache.clear();
     const data = await requestJson<{ user: PublicUser; token?: string }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -78,10 +93,12 @@ export class HttpApiClient implements IApiClient {
     if (data.token) {
       writeStoredToken(data.token);
     }
+    this.cache.set('auth:me', data.user, CACHE_TTL.AUTH_ME_MS);
     return data.user;
   }
 
   async login(email: string, password: string): Promise<PublicUser> {
+    this.cache.clear();
     const data = await requestJson<{ user: PublicUser; token?: string }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
@@ -89,11 +106,13 @@ export class HttpApiClient implements IApiClient {
     if (data.token) {
       writeStoredToken(data.token);
     }
+    this.cache.set('auth:me', data.user, CACHE_TTL.AUTH_ME_MS);
     return data.user;
   }
 
   async logout(): Promise<void> {
     writeStoredToken(null);
+    this.cache.clear();
     await requestJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
   }
 
@@ -102,6 +121,8 @@ export class HttpApiClient implements IApiClient {
       method: 'PATCH',
       body: JSON.stringify(input),
     });
+    this.cache.invalidatePrefixes(['bookings:', 'admin:']);
+    this.cache.set('auth:me', data.user, CACHE_TTL.AUTH_ME_MS);
     return data.user;
   }
 
@@ -118,13 +139,24 @@ export class HttpApiClient implements IApiClient {
       params.set('maxPricePaise', String(filters.maxPricePaise));
     }
     const qs = params.toString();
-    const data = await requestJson<{ events: EventRecord[] }>(`/api/events${qs ? `?${qs}` : ''}`);
-    return data.events;
+    const cacheKey = `events:list:${qs || 'all'}`;
+    return this.cache.getOrFetch(cacheKey, CACHE_TTL.EVENTS_LIST_MS, async () => {
+      const data = await requestJson<{ events: EventRecord[] }>(`/api/events${qs ? `?${qs}` : ''}`);
+      return data.events;
+    });
   }
 
   async getEvent(eventId: string): Promise<EventRecord> {
-    const data = await requestJson<{ event: EventRecord }>(`/api/events/${encodeURIComponent(eventId)}`);
-    return data.event;
+    return this.cache.getOrFetch(
+      `events:item:${eventId}`,
+      CACHE_TTL.EVENT_ITEM_MS,
+      async () => {
+        const data = await requestJson<{ event: EventRecord }>(
+          `/api/events/${encodeURIComponent(eventId)}`,
+        );
+        return data.event;
+      },
+    );
   }
 
   async createEvent(input: CreateEventInput): Promise<EventRecord> {
@@ -132,6 +164,7 @@ export class HttpApiClient implements IApiClient {
       method: 'POST',
       body: JSON.stringify(input),
     });
+    this.cache.invalidatePrefixes(['events:', 'bookings:', 'admin:']);
     return data.event;
   }
 
@@ -143,6 +176,7 @@ export class HttpApiClient implements IApiClient {
         body: JSON.stringify(patch),
       },
     );
+    this.cache.invalidatePrefixes(['events:', 'bookings:', 'admin:']);
     return data.event;
   }
 
@@ -154,6 +188,7 @@ export class HttpApiClient implements IApiClient {
         body: JSON.stringify({ delta }),
       },
     );
+    this.cache.invalidatePrefixes(['events:', 'bookings:', 'admin:']);
     return data.event;
   }
 
@@ -161,6 +196,7 @@ export class HttpApiClient implements IApiClient {
     await requestJson<{ ok: boolean }>(`/api/events/${encodeURIComponent(eventId)}`, {
       method: 'DELETE',
     });
+    this.cache.invalidatePrefixes(['events:', 'bookings:', 'admin:']);
   }
 
   async bookTickets(
@@ -172,26 +208,39 @@ export class HttpApiClient implements IApiClient {
       method: 'POST',
       body: JSON.stringify({ eventId, tickets, tier }),
     });
+    this.cache.invalidatePrefixes(['events:', 'bookings:', 'admin:']);
     return data.booking;
   }
 
   async listMyBookings(): Promise<BookingRecord[]> {
-    const data = await requestJson<{ bookings: BookingRecord[] }>('/api/bookings/me');
-    return data.bookings;
+    return this.cache.getOrFetch('bookings:me', CACHE_TTL.MY_BOOKINGS_MS, async () => {
+      const data = await requestJson<{ bookings: BookingRecord[] }>('/api/bookings/me');
+      return data.bookings;
+    });
   }
 
   async listEventBookings(eventId: string): Promise<BookingRecord[]> {
-    const data = await requestJson<{ bookings: BookingRecord[] }>(
-      `/api/events/${encodeURIComponent(eventId)}/bookings`,
+    return this.cache.getOrFetch(
+      `bookings:event:${eventId}`,
+      CACHE_TTL.EVENT_BOOKINGS_MS,
+      async () => {
+        const data = await requestJson<{ bookings: BookingRecord[] }>(
+          `/api/events/${encodeURIComponent(eventId)}/bookings`,
+        );
+        return data.bookings;
+      },
     );
-    return data.bookings;
   }
 
   async verifyEntryQr(payload: string, markCheckedIn = false): Promise<QrVerificationResult> {
-    return requestJson<QrVerificationResult>('/api/bookings/verify-qr', {
+    const res = await requestJson<QrVerificationResult>('/api/bookings/verify-qr', {
       method: 'POST',
       body: JSON.stringify({ payload, markCheckedIn }),
     });
+    if (markCheckedIn) {
+      this.cache.invalidatePrefixes(['bookings:', 'admin:']);
+    }
+    return res;
   }
 
   async cancelBooking(bookingId: string): Promise<BookingRecord> {
@@ -199,10 +248,13 @@ export class HttpApiClient implements IApiClient {
       `/api/bookings/${encodeURIComponent(bookingId)}/cancel`,
       { method: 'POST' },
     );
+    this.cache.invalidatePrefixes(['events:', 'bookings:', 'admin:']);
     return data.booking;
   }
 
   async getAdminOverview(): Promise<AdminDashboardOverview> {
-    return requestJson<AdminDashboardOverview>('/api/admin/overview');
+    return this.cache.getOrFetch('admin:overview', CACHE_TTL.ADMIN_OVERVIEW_MS, () =>
+      requestJson<AdminDashboardOverview>('/api/admin/overview'),
+    );
   }
 }

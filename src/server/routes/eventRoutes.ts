@@ -41,6 +41,7 @@ export function createEventRouter(
           typeof maxPriceRaw === 'number' && Number.isFinite(maxPriceRaw) ? maxPriceRaw : undefined,
       });
 
+      res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
       res.status(200).json({ events });
     }),
   );
@@ -52,6 +53,7 @@ export function createEventRouter(
       if (!evt) {
         throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
       }
+      res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
       res.status(200).json({ event: evt });
     }),
   );

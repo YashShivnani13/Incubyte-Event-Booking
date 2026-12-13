@@ -271,4 +271,41 @@ describe('Express API Integration Tests (Supertest TDD)', () => {
     expect(duplicateScan.status).toBe(200);
     expect(duplicateScan.body.status).toBe('already_checked_in');
   });
+
+  it('sets appropriate Cache-Control headers for public event endpoints and private user/admin endpoints', async () => {
+    const adminLogin = await request(app).post('/api/auth/login').send({
+      email: 'admin@stagepass.local',
+      password: 'Admin@123',
+    });
+    const adminToken = adminLogin.body.token as string;
+
+    const createEvt = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'CACHE-1',
+        title: 'Cached Event',
+        venue: 'City Hall',
+        category: 'conference',
+        description: 'Testing cache headers.',
+        dateTimeIso: futureIso(5),
+        ticketPricePaise: 50000,
+        totalSeats: 20,
+      });
+    const eventId = createEvt.body.event.id as string;
+
+    const listRes = await request(app).get('/api/events');
+    expect(listRes.status).toBe(200);
+    expect(listRes.headers['cache-control']).toMatch(/max-age=15/);
+
+    const detailRes = await request(app).get(`/api/events/${eventId}`);
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.headers['cache-control']).toMatch(/max-age=15/);
+
+    const overviewRes = await request(app)
+      .get('/api/admin/overview')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(overviewRes.status).toBe(200);
+    expect(overviewRes.headers['cache-control']).toMatch(/no-store/);
+  });
 });

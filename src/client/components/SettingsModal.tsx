@@ -4,6 +4,7 @@ import { ApiRequestError } from '../api/types.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/LanguageContext.tsx';
 import { LanguageSwitcher } from './LanguageSwitcher.tsx';
+import { LoadingSpinner } from './LoadingSpinner.tsx';
 
 export function SettingsModal({
   open,
@@ -19,6 +20,7 @@ export function SettingsModal({
 
   const [displayName, setDisplayName] = useState('');
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -152,9 +154,10 @@ export function SettingsModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[40px] cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[40px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  {saving ? t.settings.savingProfile : t.settings.saveProfile}
+                  {saving && <LoadingSpinner size="sm" inline tone="light" />}
+                  <span>{saving ? t.settings.savingProfile : t.settings.saveProfile}</span>
                 </button>
               </div>
             </form>
@@ -164,13 +167,23 @@ export function SettingsModal({
             <h3 className="text-sm font-semibold text-slate-900">{t.settings.sessionHeading}</h3>
             <button
               type="button"
-              onClick={() => {
-                onClose();
-                void logout();
+              disabled={signingOut}
+              onClick={async () => {
+                setSigningOut(true);
+                try {
+                  await logout();
+                  onClose();
+                } finally {
+                  setSigningOut(false);
+                }
               }}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg min-h-[40px] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg min-h-[40px] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              {signingOut ? (
+                <LoadingSpinner size="sm" inline tone="light" />
+              ) : (
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
               <span>{t.settings.signOutButton}</span>
             </button>
           </section>

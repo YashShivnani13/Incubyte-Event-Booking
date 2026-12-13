@@ -108,4 +108,52 @@ describe('Rich Event Guide Sections & Custom Stage/Venue Fields', () => {
       screen.getByText(/heritage sandstone courtyard with 120 acoustic seats/i),
     ).toBeInTheDocument();
   });
+
+  it('shows footer only on Events dashboard, pins the right-side ticket card on EventDetailPage, and keeps TicketBookedScreen single-viewport', async () => {
+    const user = userEvent.setup();
+    const api = createInMemoryApiClient();
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <StagepassRoot apiClient={api} />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('heading', { name: /welcome back/i });
+    await user.type(screen.getByLabelText(/email address/i), 'user@stagepass.local');
+    await user.type(screen.getByLabelText(/^password$/i), 'User@123');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    // Footer is visible on Events dashboard
+    expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+
+    // Navigate to My Bookings -> footer must NOT render
+    const header = screen.getByRole('banner');
+    await user.click(within(header).getByRole('link', { name: /my bookings/i }));
+    expect(await screen.findByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+
+    // Return to Events dashboard and open an event detail page -> footer must NOT render
+    await user.click(within(header).getByRole('link', { name: /^events$/i }));
+    const monsoonCard = await screen.findByTestId('event-card-MUM-CON-101');
+    await user.click(
+      within(monsoonCard).getByRole('link', { name: /monsoon strings & acoustic evening/i }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: /monsoon strings & acoustic evening/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+
+    // Right-side ticket price card must be pinned with sticky/viewport-fit styling
+    const priceCard = screen.getByTestId('ticket-price-card');
+    expect(priceCard.className).toMatch(/lg:sticky/);
+    expect(priceCard.className).toMatch(/lg:max-h-/);
+
+    // Complete booking -> TicketBookedScreen uses single-viewport layout and no footer
+    await user.click(screen.getByRole('button', { name: /book 1 ticket/i }));
+    const bookedScreen = await screen.findByTestId('ticket-booked-screen');
+    expect(bookedScreen.className).toMatch(/min-h-\[calc\(100dvh-4rem\)\]/);
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+  });
 });

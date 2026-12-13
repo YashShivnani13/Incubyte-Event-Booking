@@ -3,6 +3,7 @@ import { Minus, Plus, X } from 'lucide-react';
 import type { EventRecord } from '../../shared/types.ts';
 import { ApiRequestError } from '../api/types.ts';
 import { useI18n } from '../i18n/LanguageContext.tsx';
+import { LoadingSpinner } from './LoadingSpinner.tsx';
 
 export function SeatAdjustModal({
   event,
@@ -135,9 +136,10 @@ export function SeatAdjustModal({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[42px] cursor-pointer"
+              className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg min-h-[42px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              {saving ? t.admin.saving : t.admin.applySeatChange}
+              {saving && <LoadingSpinner size="sm" inline tone="light" />}
+              <span>{saving ? t.admin.saving : t.admin.applySeatChange}</span>
             </button>
           </div>
         </form>

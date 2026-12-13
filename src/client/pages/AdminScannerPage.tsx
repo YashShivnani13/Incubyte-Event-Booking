@@ -16,6 +16,7 @@ import {
   type QrVerificationResult,
 } from '../../shared/index.ts';
 import { ApiRequestError } from '../api/types.ts';
+import { LoadingSpinner } from '../components/LoadingSpinner.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/LanguageContext.tsx';
 
@@ -49,6 +50,7 @@ export function AdminScannerPage({
   const [autoCheckIn, setAutoCheckIn] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [checkingIn, setCheckingIn] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [lastPayload, setLastPayload] = useState('');
   const [result, setResult] = useState<QrVerificationResult | null>(null);
   const [recentScans, setRecentScans] = useState<ScanHistoryEntry[]>([]);
@@ -253,6 +255,7 @@ export function AdminScannerPage({
     e.target.value = '';
     if (!file) return;
     setCameraError(null);
+    setUploadingImage(true);
 
     try {
       const imageUrl = URL.createObjectURL(file);
@@ -283,6 +286,10 @@ export function AdminScannerPage({
       await runVerification(decoded.data, autoCheckIn);
     } catch {
       setCameraError(t.admin.scanner.qrNotDetectedInImage);
+    } finally {
+      if (mountedRef.current) {
+        setUploadingImage(false);
+      }
     }
   }
 
@@ -353,7 +360,11 @@ export function AdminScannerPage({
                   onClick={() => void handleStartCamera()}
                   className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg inline-flex items-center gap-2 cursor-pointer"
                 >
-                  <Camera className="w-4 h-4" aria-hidden="true" />
+                  {startingCamera ? (
+                    <LoadingSpinner size="sm" inline tone="light" />
+                  ) : (
+                    <Camera className="w-4 h-4" aria-hidden="true" />
+                  )}
                   <span>
                     {startingCamera ? t.admin.scanner.startingCamera : t.admin.scanner.startCamera}
                   </span>
@@ -379,10 +390,15 @@ export function AdminScannerPage({
               />
               <button
                 type="button"
+                disabled={uploadingImage}
                 onClick={() => fileInputRef.current?.click()}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-60 rounded-lg inline-flex items-center gap-2 cursor-pointer"
               >
-                <Upload className="w-4 h-4" aria-hidden="true" />
+                {uploadingImage ? (
+                  <LoadingSpinner size="sm" inline tone="primary" />
+                ) : (
+                  <Upload className="w-4 h-4" aria-hidden="true" />
+                )}
                 <span>{t.admin.scanner.uploadQrImage}</span>
               </button>
             </div>
@@ -441,9 +457,10 @@ export function AdminScannerPage({
               <button
                 type="submit"
                 disabled={verifying || !manualInput.trim()}
-                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[42px] px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {verifying ? t.admin.scanner.verifying : t.admin.scanner.verifyButton}
+                {verifying && <LoadingSpinner size="sm" inline tone="light" />}
+                <span>{verifying ? t.admin.scanner.verifying : t.admin.scanner.verifyButton}</span>
               </button>
             </div>
           </form>
@@ -514,9 +531,12 @@ export function AdminScannerPage({
                   type="button"
                   disabled={checkingIn}
                   onClick={() => void runVerification(lastPayload || result.booking!.id, true)}
-                  className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl cursor-pointer"
+                  className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {checkingIn ? t.admin.scanner.checkingIn : t.admin.scanner.checkInButton}
+                  {checkingIn && <LoadingSpinner size="sm" inline tone="light" />}
+                  <span>
+                    {checkingIn ? t.admin.scanner.checkingIn : t.admin.scanner.checkInButton}
+                  </span>
                 </button>
               )}
             </div>
