@@ -64,8 +64,8 @@ async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Pr
     });
   }
 
-  const existingEvents = await store.listEvents();
-  if (existingEvents.length === 0) {
+  const hasEvents = await store.hasAnyEvents();
+  if (!hasEvents) {
     const initialEvents = [
       {
         eventCode: 'MUM-CON-101',

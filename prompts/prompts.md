@@ -473,3 +473,16 @@ store this prompt in prompts.md
 implement caching on our website and add a loading spinner wherever anything is loading
 ```
 
+## Prompt 27 — 2026-12-13T00:50:55-08:00
+```text
+audit the app for its firebase reads and writes . tell me in detail how it is using them and suggest me its optimization fix
+```
+
+## Prompt 28 — 2026-12-13T00:54:30-08:00
+```text
+implement the optimization as you suggested starting with server-side caching + duplicate users/{uid} read removal + client-side filtering on EventsPage + deleteEvent/shortPassCode query fixes
+
+
+also store this and prompt that i gave before this in prompts.md
+```
+

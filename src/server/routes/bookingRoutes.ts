@@ -26,7 +26,13 @@ export function createBookingRouter(
       const eventId = typeof body.eventId === 'string' ? body.eventId : '';
       const tickets = Number(body.tickets);
       const tier = validateTicketTier(body.tier);
-      const booking = await bookingService.bookTickets(req.authUser!.uid, eventId, tickets, tier);
+      const booking = await bookingService.bookTickets(
+        req.authUser!.uid,
+        eventId,
+        tickets,
+        tier,
+        req.authUser!.user,
+      );
       res.status(201).json({ booking });
     }),
   );

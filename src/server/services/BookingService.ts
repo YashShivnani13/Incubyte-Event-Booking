@@ -16,7 +16,13 @@ export class BookingService {
     private readonly userStore: IUserStore,
   ) {}
 
-  private async assertAdmin(actorUid: string): Promise<void> {
+  private async assertAdmin(actorUid: string, preloadedActor?: PublicUser): Promise<void> {
+    if (preloadedActor && preloadedActor.uid === actorUid) {
+      if (preloadedActor.role !== 'admin') {
+        throw new ForbiddenError('Administrator access is required.', 'FORBIDDEN');
+      }
+      return;
+    }
     const actor = await this.userStore.getUserById(actorUid);
     if (!actor || actor.role !== 'admin') {
       throw new ForbiddenError('Administrator access is required.', 'FORBIDDEN');
@@ -28,17 +34,24 @@ export class BookingService {
     eventId: string,
     tickets: number,
     tierRaw?: TicketTier,
+    preloadedActor?: PublicUser,
   ): Promise<BookingRecord> {
-    const userRecord = await this.userStore.getUserById(userId);
-    if (!userRecord) {
-      throw new UnauthorizedError('Authentication required.', 'UNAUTHORIZED');
+    let publicUser: PublicUser;
+    if (preloadedActor && preloadedActor.uid === userId) {
+      publicUser = preloadedActor;
+    } else {
+      const userRecord = await this.userStore.getUserById(userId);
+      if (!userRecord) {
+        throw new UnauthorizedError('Authentication required.', 'UNAUTHORIZED');
+      }
+      const { passwordHash: _omit, ...stripped } = userRecord;
+      publicUser = stripped as PublicUser;
     }
-    if (userRecord.role === 'admin') {
+    if (publicUser.role === 'admin') {
       throw new ForbiddenError('Administrators cannot book tickets.', 'ADMIN_CANNOT_BOOK');
     }
     const tier = validateTicketTier(tierRaw);
-    const { passwordHash: _omit, ...publicUser } = userRecord;
-    return this.bookingStore.createBookingAtomic(publicUser as PublicUser, eventId, tickets, tier);
+    return this.bookingStore.createBookingAtomic(publicUser, eventId, tickets, tier);
   }
 
   async listMyBookings(userId: string): Promise<BookingRecord[]> {
@@ -49,8 +62,12 @@ export class BookingService {
     return this.bookingStore.cancelBookingAtomic(userId, bookingId);
   }
 
-  async listEventBookings(actorUid: string, eventId: string): Promise<BookingRecord[]> {
-    await this.assertAdmin(actorUid);
+  async listEventBookings(
+    actorUid: string,
+    eventId: string,
+    preloadedActor?: PublicUser,
+  ): Promise<BookingRecord[]> {
+    await this.assertAdmin(actorUid, preloadedActor);
     const evt = await this.eventStore.getEventById(eventId);
     if (!evt) {
       throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
@@ -62,8 +79,9 @@ export class BookingService {
     actorUid: string,
     rawPayload: string,
     markCheckedIn = false,
+    preloadedActor?: PublicUser,
   ): Promise<QrVerificationResult> {
-    await this.assertAdmin(actorUid);
+    await this.assertAdmin(actorUid, preloadedActor);
     const parsed = parseEntryQrPayload(rawPayload);
     if (parsed.kind === 'invalid') {
       return {
@@ -78,11 +96,7 @@ export class BookingService {
     if (parsed.kind === 'qr' || parsed.kind === 'booking_id') {
       booking = await this.bookingStore.getBookingById(parsed.bookingId);
     } else if (parsed.kind === 'pass_code') {
-      const all = await this.bookingStore.listAllBookings();
-      booking =
-        all.find((b) =>
-          b.id.replace(/^bkg_/, '').toLowerCase().startsWith(parsed.shortId),
-        ) ?? null;
+      booking = await this.bookingStore.findBookingByShortCode(parsed.shortId);
     }
 
     if (!booking) {
@@ -144,8 +158,11 @@ export class BookingService {
     };
   }
 
-  async getAdminOverview(actorUid: string): Promise<AdminDashboardOverview> {
-    await this.assertAdmin(actorUid);
+  async getAdminOverview(
+    actorUid: string,
+    preloadedActor?: PublicUser,
+  ): Promise<AdminDashboardOverview> {
+    await this.assertAdmin(actorUid, preloadedActor);
 
     const [events, bookings] = await Promise.all([
       this.eventStore.listEvents(),

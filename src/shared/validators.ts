@@ -6,6 +6,7 @@ import {
   type CreateEventInput,
   type EventCategory,
   type EventRecord,
+  type EventSearchFilters,
   type EventTicketTier,
   type TicketTier,
   type UpdateEventInput,
@@ -532,3 +533,51 @@ export function parseEntryQrPayload(rawPayload: string): ParsedEntryQr {
 
   return { kind: 'invalid' };
 }
+
+export function buildShortPassCode(bookingId: string): string {
+  return bookingId.replace(/^bkg_/, '').slice(0, 8).toLowerCase();
+}
+
+export function filterUpcomingEvents(
+  events: readonly EventRecord[],
+  filters: EventSearchFilters,
+  nowMs: number = Date.now(),
+): EventRecord[] {
+  const q = (filters.query ?? '').trim().toLowerCase();
+  const fromMs = filters.dateFromIso ? new Date(filters.dateFromIso).getTime() : null;
+  const toMs = filters.dateToIso ? new Date(filters.dateToIso).getTime() : null;
+
+  return events.filter((evt) => {
+    const evtMs = new Date(evt.dateTimeIso).getTime();
+    if (evtMs <= nowMs) {
+      return false;
+    }
+    if (filters.category && filters.category !== 'all' && evt.category !== filters.category) {
+      return false;
+    }
+    if (q) {
+      const hay = `${evt.title} ${evt.venue} ${evt.eventCode} ${evt.description}`.toLowerCase();
+      if (!hay.includes(q)) {
+        return false;
+      }
+    }
+    if (fromMs !== null && !Number.isNaN(fromMs) && evtMs < fromMs) {
+      return false;
+    }
+    if (toMs !== null && !Number.isNaN(toMs)) {
+      // Include entire end date when passed as YYYY-MM-DD
+      const inclusiveEndMs = toMs + 86_400_000 - 1;
+      if (evtMs > inclusiveEndMs) {
+        return false;
+      }
+    }
+    if (typeof filters.minPricePaise === 'number' && evt.ticketPricePaise < filters.minPricePaise) {
+      return false;
+    }
+    if (typeof filters.maxPricePaise === 'number' && evt.ticketPricePaise > filters.maxPricePaise) {
+      return false;
+    }
+    return true;
+  });
+}
+

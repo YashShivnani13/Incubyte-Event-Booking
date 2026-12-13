@@ -1,5 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ForbiddenError, UnauthorizedError } from '../../shared/errors.ts';
+import type { PublicUser } from '../../shared/types.ts';
 import type { AuthService } from '../services/AuthService.ts';
 import { verifySessionToken } from '../services/sessionToken.ts';
 
@@ -9,6 +10,7 @@ export interface AuthenticatedRequest extends Request {
   authUser?: {
     uid: string;
     role: 'user' | 'admin';
+    user: PublicUser;
   };
 }
 
@@ -66,6 +68,7 @@ export function createAuthMiddlewares(sessionSecret: string, authService: AuthSe
         (req as AuthenticatedRequest).authUser = {
           uid: liveUser.uid,
           role: liveUser.role,
+          user: liveUser,
         };
       }
       next();

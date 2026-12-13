@@ -1,4 +1,5 @@
 import express, { type Express } from 'express';
+import { CachedAppStore } from './repositories/CachedAppStore.ts';
 import type { IAppStore } from './repositories/interfaces.ts';
 import type { StorageBackendLabel } from './repositories/createStore.ts';
 import type { IFirebaseAuthProvider } from './services/firebaseAuthProvider.ts';
@@ -29,12 +30,15 @@ export function createApiApp(options: CreateApiAppOptions): Express {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
-  const authService = new AuthService(options.store, options.sessionSecret, {
+  const store: IAppStore =
+    options.store instanceof CachedAppStore ? options.store : new CachedAppStore(options.store);
+
+  const authService = new AuthService(store, options.sessionSecret, {
     firebaseAuth: options.firebaseAuth,
     initialAdminEmail: options.initialAdminEmail,
   });
-  const eventService = new EventService(options.store, options.store);
-  const bookingService = new BookingService(options.store, options.store, options.store);
+  const eventService = new EventService(store, store);
+  const bookingService = new BookingService(store, store, store);
 
   const { attachAuth, requireAuth, requireAdmin } = createAuthMiddlewares(
     options.sessionSecret,
@@ -64,6 +68,7 @@ export function createApiApp(options: CreateApiAppOptions): Express {
       const bookings = await bookingService.listEventBookings(
         req.authUser!.uid,
         String(req.params.id),
+        req.authUser!.user,
       );
       res.status(200).json({ bookings });
     }),
@@ -81,6 +86,7 @@ export function createApiApp(options: CreateApiAppOptions): Express {
         req.authUser!.uid,
         payload,
         markCheckedIn,
+        req.authUser!.user,
       );
       res.status(200).json(result);
     }),
@@ -94,7 +100,10 @@ export function createApiApp(options: CreateApiAppOptions): Express {
     preventSharedCache,
     requireAdmin,
     asyncHandler(async (req: AuthenticatedRequest, res) => {
-      const overview = await bookingService.getAdminOverview(req.authUser!.uid);
+      const overview = await bookingService.getAdminOverview(
+        req.authUser!.uid,
+        req.authUser!.user,
+      );
       res.status(200).json(overview);
     }),
   );

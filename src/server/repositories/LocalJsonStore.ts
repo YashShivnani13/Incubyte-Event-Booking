@@ -19,6 +19,7 @@ import type {
 } from '../../shared/types.ts';
 import {
   buildEntryQrPayload,
+  buildShortPassCode,
   calculateEventTierBill,
   validateTicketTier,
 } from '../../shared/validators.ts';
@@ -172,6 +173,10 @@ export class LocalJsonStore implements IAppStore {
     return evt;
   }
 
+  async hasAnyEvents(): Promise<boolean> {
+    return this.events.size > 0;
+  }
+
   async listEvents(): Promise<EventRecord[]> {
     return Array.from(this.events.values()).sort(
       (a, b) => new Date(a.dateTimeIso).getTime() - new Date(b.dateTimeIso).getTime(),
@@ -305,6 +310,20 @@ export class LocalJsonStore implements IAppStore {
     return this.bookings.get(bookingId) ?? null;
   }
 
+  async findBookingByShortCode(shortCode: string): Promise<BookingRecord | null> {
+    const clean = shortCode.trim().toLowerCase();
+    if (!clean) {
+      return null;
+    }
+    for (const candidate of this.bookings.values()) {
+      const normalized = candidate.id.replace(/^bkg_/, '').toLowerCase();
+      if (normalized.startsWith(clean) || candidate.shortPassCode === clean) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
   async createBookingAtomic(
     user: PublicUser,
     eventId: string,
@@ -365,6 +384,7 @@ export class LocalJsonStore implements IAppStore {
         userEmail: user.email,
         tier: bill.tier,
       }),
+      shortPassCode: buildShortPassCode(bookingId),
       status: 'confirmed',
       createdAtIso: now,
       cancelledAtIso: null,

@@ -25,6 +25,7 @@ export interface IUserStore {
 }
 
 export interface IEventStore {
+  hasAnyEvents(): Promise<boolean>;
   listEvents(): Promise<EventRecord[]>;
   getEventById(eventId: string): Promise<EventRecord | null>;
   createEvent(createdBy: string, input: Required<CreateEventInput>): Promise<EventRecord>;
@@ -38,6 +39,7 @@ export interface IBookingStore {
   listBookingsByEvent(eventId: string): Promise<BookingRecord[]>;
   listAllBookings(): Promise<BookingRecord[]>;
   getBookingById(bookingId: string): Promise<BookingRecord | null>;
+  findBookingByShortCode(shortCode: string): Promise<BookingRecord | null>;
   createBookingAtomic(
     user: PublicUser,
     eventId: string,

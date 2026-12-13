@@ -33,6 +33,7 @@ import type {
 } from '../../shared/types.ts';
 import {
   buildEntryQrPayload,
+  buildShortPassCode,
   calculateEventTierBill,
   validateTicketTier,
 } from '../../shared/validators.ts';
@@ -153,6 +154,11 @@ export class FirestoreStore implements IAppStore {
   async countUsers(): Promise<number> {
     const snap = await getDocs(query(collection(this.db, 'users'), limit(1)));
     return snap.size;
+  }
+
+  async hasAnyEvents(): Promise<boolean> {
+    const snap = await getDocs(query(collection(this.db, 'events'), limit(1)));
+    return !snap.empty;
   }
 
   async listEvents(): Promise<EventRecord[]> {
@@ -278,14 +284,16 @@ export class FirestoreStore implements IAppStore {
     }
     const existing = snap.data() as EventRecord;
 
-    const eventBookings = await getDocs(
-      query(collection(this.db, 'bookings'), where('eventId', '==', eventId), limit(200)),
-    );
-    const hasConfirmed = eventBookings.docs.some(
-      (item) => (item.data() as BookingRecord).status === 'confirmed',
+    const confirmedBookings = await getDocs(
+      query(
+        collection(this.db, 'bookings'),
+        where('eventId', '==', eventId),
+        where('status', '==', 'confirmed'),
+        limit(1),
+      ),
     );
 
-    if (hasConfirmed) {
+    if (!confirmedBookings.empty) {
       throw new ConflictError(
         'Cannot delete an event with confirmed bookings.',
         'HAS_CONFIRMED_BOOKINGS',
@@ -300,11 +308,14 @@ export class FirestoreStore implements IAppStore {
 
   async listBookingsByUser(userId: string): Promise<BookingRecord[]> {
     const snap = await getDocs(
-      query(collection(this.db, 'bookings'), where('userId', '==', userId), limit(100)),
+      query(
+        collection(this.db, 'bookings'),
+        where('userId', '==', userId),
+        orderBy('createdAtIso', 'desc'),
+        limit(100),
+      ),
     );
-    return snap.docs
-      .map((item) => item.data() as BookingRecord)
-      .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso));
+    return snap.docs.map((item) => item.data() as BookingRecord);
   }
 
   async listBookingsByEvent(eventId: string): Promise<BookingRecord[]> {
@@ -326,6 +337,49 @@ export class FirestoreStore implements IAppStore {
   async getBookingById(bookingId: string): Promise<BookingRecord | null> {
     const snap = await getDoc(doc(this.db, 'bookings', bookingId));
     return snap.exists() ? (snap.data() as BookingRecord) : null;
+  }
+
+  async findBookingByShortCode(shortCode: string): Promise<BookingRecord | null> {
+    const clean = shortCode.trim().toLowerCase();
+    if (!clean) {
+      return null;
+    }
+
+    // Fast exact-equality lookup when the 8-char pass code matches stored shortPassCode
+    if (clean.length >= 8) {
+      const exactSnap = await getDocs(
+        query(
+          collection(this.db, 'bookings'),
+          where('shortPassCode', '==', clean.slice(0, 8)),
+          limit(5),
+        ),
+      );
+      for (const item of exactSnap.docs) {
+        const record = item.data() as BookingRecord;
+        if (record.id.replace(/^bkg_/, '').toLowerCase().startsWith(clean)) {
+          return record;
+        }
+      }
+    }
+
+    // Single-field prefix range query on `id` handles <8-char codes & legacy docs in 1 read
+    const prefixStart = `bkg_${clean}`;
+    const prefixEnd = `${prefixStart}\uf8ff`;
+    const rangeSnap = await getDocs(
+      query(
+        collection(this.db, 'bookings'),
+        where('id', '>=', prefixStart),
+        where('id', '<=', prefixEnd),
+        limit(5),
+      ),
+    );
+    for (const item of rangeSnap.docs) {
+      const record = item.data() as BookingRecord;
+      if (record.id.replace(/^bkg_/, '').toLowerCase().startsWith(clean)) {
+        return record;
+      }
+    }
+    return null;
   }
 
   async createBookingAtomic(
@@ -393,6 +447,7 @@ export class FirestoreStore implements IAppStore {
           userEmail: user.email,
           tier: bill.tier,
         }),
+        shortPassCode: buildShortPassCode(bookingId),
         status: 'confirmed',
         createdAtIso: now,
         cancelledAtIso: null,

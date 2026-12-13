@@ -57,17 +57,13 @@ export function createAuthRouter(authService: AuthService, requireAuth: RequestH
     res.status(200).json({ ok: true });
   });
 
-  router.get(
-    '/me',
-    asyncHandler(async (req: AuthenticatedRequest, res) => {
-      if (!req.authUser) {
-        res.status(200).json({ user: null });
-        return;
-      }
-      const user = await authService.getPublicUser(req.authUser.uid);
-      res.status(200).json({ user });
-    }),
-  );
+  router.get('/me', (req: AuthenticatedRequest, res) => {
+    if (!req.authUser) {
+      res.status(200).json({ user: null });
+      return;
+    }
+    res.status(200).json({ user: req.authUser.user });
+  });
 
   router.patch(
     '/profile',

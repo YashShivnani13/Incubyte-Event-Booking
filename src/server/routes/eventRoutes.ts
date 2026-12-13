@@ -63,23 +63,27 @@ export function createEventRouter(
     requireAdmin,
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const evt = await eventService.createEvent(req.authUser!.uid, {
-        eventCode: typeof body.eventCode === 'string' ? body.eventCode : '',
-        title: typeof body.title === 'string' ? body.title : '',
-        venue: typeof body.venue === 'string' ? body.venue : '',
-        googleMapsUrl: typeof body.googleMapsUrl === 'string' ? body.googleMapsUrl : undefined,
-        stageLineup: typeof body.stageLineup === 'string' ? body.stageLineup : undefined,
-        venueAbout: typeof body.venueAbout === 'string' ? body.venueAbout : undefined,
-        category: (typeof body.category === 'string' ? body.category : '') as EventCategory,
-        description: typeof body.description === 'string' ? body.description : '',
-        imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : undefined,
-        dateTimeIso: typeof body.dateTimeIso === 'string' ? body.dateTimeIso : '',
-        ticketPricePaise: Number(body.ticketPricePaise),
-        ticketTiers: Array.isArray(body.ticketTiers)
-          ? (body.ticketTiers as CreateEventInput['ticketTiers'])
-          : undefined,
-        totalSeats: Number(body.totalSeats),
-      });
+      const evt = await eventService.createEvent(
+        req.authUser!.uid,
+        {
+          eventCode: typeof body.eventCode === 'string' ? body.eventCode : '',
+          title: typeof body.title === 'string' ? body.title : '',
+          venue: typeof body.venue === 'string' ? body.venue : '',
+          googleMapsUrl: typeof body.googleMapsUrl === 'string' ? body.googleMapsUrl : undefined,
+          stageLineup: typeof body.stageLineup === 'string' ? body.stageLineup : undefined,
+          venueAbout: typeof body.venueAbout === 'string' ? body.venueAbout : undefined,
+          category: (typeof body.category === 'string' ? body.category : '') as EventCategory,
+          description: typeof body.description === 'string' ? body.description : '',
+          imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : undefined,
+          dateTimeIso: typeof body.dateTimeIso === 'string' ? body.dateTimeIso : '',
+          ticketPricePaise: Number(body.ticketPricePaise),
+          ticketTiers: Array.isArray(body.ticketTiers)
+            ? (body.ticketTiers as CreateEventInput['ticketTiers'])
+            : undefined,
+          totalSeats: Number(body.totalSeats),
+        },
+        req.authUser!.user,
+      );
       res.status(201).json({ event: evt });
     }),
   );
@@ -89,24 +93,29 @@ export function createEventRouter(
     requireAdmin,
     asyncHandler(async (req: AuthenticatedRequest, res) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const evt = await eventService.updateEvent(req.authUser!.uid, String(req.params.id), {
-        eventCode: typeof body.eventCode === 'string' ? body.eventCode : undefined,
-        title: typeof body.title === 'string' ? body.title : undefined,
-        venue: typeof body.venue === 'string' ? body.venue : undefined,
-        googleMapsUrl: typeof body.googleMapsUrl === 'string' ? body.googleMapsUrl : undefined,
-        stageLineup: typeof body.stageLineup === 'string' ? body.stageLineup : undefined,
-        venueAbout: typeof body.venueAbout === 'string' ? body.venueAbout : undefined,
-        category:
-          typeof body.category === 'string' ? (body.category as EventCategory) : undefined,
-        description: typeof body.description === 'string' ? body.description : undefined,
-        imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : undefined,
-        dateTimeIso: typeof body.dateTimeIso === 'string' ? body.dateTimeIso : undefined,
-        ticketPricePaise:
-          body.ticketPricePaise !== undefined ? Number(body.ticketPricePaise) : undefined,
-        ticketTiers: Array.isArray(body.ticketTiers)
-          ? (body.ticketTiers as CreateEventInput['ticketTiers'])
-          : undefined,
-      });
+      const evt = await eventService.updateEvent(
+        req.authUser!.uid,
+        String(req.params.id),
+        {
+          eventCode: typeof body.eventCode === 'string' ? body.eventCode : undefined,
+          title: typeof body.title === 'string' ? body.title : undefined,
+          venue: typeof body.venue === 'string' ? body.venue : undefined,
+          googleMapsUrl: typeof body.googleMapsUrl === 'string' ? body.googleMapsUrl : undefined,
+          stageLineup: typeof body.stageLineup === 'string' ? body.stageLineup : undefined,
+          venueAbout: typeof body.venueAbout === 'string' ? body.venueAbout : undefined,
+          category:
+            typeof body.category === 'string' ? (body.category as EventCategory) : undefined,
+          description: typeof body.description === 'string' ? body.description : undefined,
+          imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : undefined,
+          dateTimeIso: typeof body.dateTimeIso === 'string' ? body.dateTimeIso : undefined,
+          ticketPricePaise:
+            body.ticketPricePaise !== undefined ? Number(body.ticketPricePaise) : undefined,
+          ticketTiers: Array.isArray(body.ticketTiers)
+            ? (body.ticketTiers as CreateEventInput['ticketTiers'])
+            : undefined,
+        },
+        req.authUser!.user,
+      );
       res.status(200).json({ event: evt });
     }),
   );
@@ -123,7 +132,12 @@ export function createEventRouter(
           'SEAT_DELTA_INVALID',
         );
       }
-      const evt = await eventService.adjustSeats(req.authUser!.uid, String(req.params.id), delta);
+      const evt = await eventService.adjustSeats(
+        req.authUser!.uid,
+        String(req.params.id),
+        delta,
+        req.authUser!.user,
+      );
       res.status(200).json({ event: evt });
     }),
   );
@@ -132,7 +146,11 @@ export function createEventRouter(
     '/:id',
     requireAdmin,
     asyncHandler(async (req: AuthenticatedRequest, res) => {
-      await eventService.deleteEvent(req.authUser!.uid, String(req.params.id));
+      await eventService.deleteEvent(
+        req.authUser!.uid,
+        String(req.params.id),
+        req.authUser!.user,
+      );
       res.status(200).json({ ok: true });
     }),
   );

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import type { EventCategory, EventRecord } from '../../shared/types.ts';
+import { filterUpcomingEvents, type EventCategory, type EventRecord } from '../../shared/index.ts';
 import { EventCard } from '../components/EventCard.tsx';
 import { LoadingSpinner } from '../components/LoadingSpinner.tsx';
 import { PlatformNumbersSection } from '../components/PlatformNumbersSection.tsx';
@@ -20,7 +20,7 @@ export function EventsPage() {
   const { api } = useAuth();
   const { t } = useI18n();
 
-  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [allEvents, setAllEvents] = useState<EventRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | EventCategory>('all');
@@ -33,6 +33,28 @@ export function EventsPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+
+    void api
+      .listEvents()
+      .then((list) => {
+        if (active) {
+          setAllEvents(list);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setAllEvents([]);
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api]);
+
+  const events = useMemo(() => {
     const minPaise =
       minPriceInr !== '' && Number.isFinite(Number(minPriceInr))
         ? Math.round(Number(minPriceInr) * 100)
@@ -42,32 +64,15 @@ export function EventsPage() {
         ? Math.round(Number(maxPriceInr) * 100)
         : undefined;
 
-    void api
-      .listEvents({
-        query: query || undefined,
-        category,
-        dateFromIso: dateFrom || undefined,
-        dateToIso: dateTo || undefined,
-        minPricePaise: minPaise,
-        maxPricePaise: maxPaise,
-      })
-      .then((list) => {
-        if (active) {
-          setEvents(list);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setEvents([]);
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [api, query, category, dateFrom, dateTo, minPriceInr, maxPriceInr]);
+    return filterUpcomingEvents(allEvents, {
+      query: query || undefined,
+      category,
+      dateFromIso: dateFrom || undefined,
+      dateToIso: dateTo || undefined,
+      minPricePaise: minPaise,
+      maxPricePaise: maxPaise,
+    });
+  }, [allEvents, query, category, dateFrom, dateTo, minPriceInr, maxPriceInr]);
 
   function resetFilters() {
     setQuery('');

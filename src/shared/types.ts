@@ -113,6 +113,7 @@ export interface BookingRecord {
   convenienceFeePaise?: number;
   totalPricePaise: number;
   entryQrPayload?: string;
+  shortPassCode?: string;
   status: BookingStatus;
   createdAtIso: string;
   cancelledAtIso: string | null;
