@@ -14,6 +14,7 @@ interface AuthContextValue {
   user: PublicUser | null;
   authReady: boolean;
   login: (email: string, password: string) => Promise<PublicUser>;
+  demoUserLogin: () => Promise<PublicUser>;
   register: (input: { displayName: string; email: string; password: string }) => Promise<PublicUser>;
   updateProfile: (input: { displayName: string }) => Promise<PublicUser>;
   logout: () => Promise<void>;
@@ -61,6 +62,12 @@ export function AuthProvider({
     [api],
   );
 
+  const demoUserLogin = useCallback(async () => {
+    const next = await api.demoUserLogin();
+    setUser(next);
+    return next;
+  }, [api]);
+
   const register = useCallback(
     async (input: { displayName: string; email: string; password: string }) => {
       const next = await api.register(input);
@@ -86,7 +93,7 @@ export function AuthProvider({
 
   return (
     <AuthContext.Provider
-      value={{ api, user, authReady, login, register, updateProfile, logout }}
+      value={{ api, user, authReady, login, demoUserLogin, register, updateProfile, logout }}
     >
       {children}
     </AuthContext.Provider>

@@ -1,4 +1,4 @@
-import { AppError, ConflictError, UnauthorizedError } from '../../shared/errors.ts';
+import { AppError, ConflictError, ForbiddenError, UnauthorizedError } from '../../shared/errors.ts';
 import type { PublicUser, StoredUserRecord, UserRole } from '../../shared/types.ts';
 import {
   validateDisplayName,
@@ -18,6 +18,7 @@ export interface AuthResult {
 export interface AuthServiceOptions {
   firebaseAuth?: IFirebaseAuthProvider | null;
   initialAdminEmail?: string;
+  disableDemoLogin?: boolean;
 }
 
 function toPublicUser(record: StoredUserRecord): PublicUser {
@@ -28,6 +29,7 @@ function toPublicUser(record: StoredUserRecord): PublicUser {
 export class AuthService {
   private readonly firebaseAuth: IFirebaseAuthProvider | null;
   private readonly initialAdminEmail: string;
+  private readonly disableDemoLogin: boolean;
 
   constructor(
     private readonly userStore: IUserStore,
@@ -36,6 +38,7 @@ export class AuthService {
   ) {
     this.firebaseAuth = options.firebaseAuth ?? null;
     this.initialAdminEmail = options.initialAdminEmail?.trim().toLowerCase() ?? '';
+    this.disableDemoLogin = Boolean(options.disableDemoLogin);
   }
 
   async register(input: {
@@ -172,5 +175,27 @@ export class AuthService {
     const displayName = validateDisplayName(input.displayName);
     const updated = await this.userStore.updateUserProfile(uid, { displayName });
     return toPublicUser(updated);
+  }
+
+  async demoUserLogin(): Promise<AuthResult> {
+    if (this.disableDemoLogin) {
+      throw new ForbiddenError('Demo login is disabled in this environment.', 'DEMO_LOGIN_DISABLED');
+    }
+    const demoEmail = 'user@stagepass.local';
+    let record = await this.userStore.getUserByEmail(demoEmail);
+    if (!record) {
+      record = await this.userStore.createUser({
+        email: demoEmail,
+        displayName: 'Ananya Verma',
+        role: 'user',
+        passwordHash: hashPassword('User@123'),
+      });
+    }
+    if (record.role !== 'user') {
+      throw new ForbiddenError('Demo login is restricted to standard user accounts.', 'FORBIDDEN');
+    }
+    const user = toPublicUser(record);
+    const token = signSessionToken({ uid: user.uid, role: user.role }, this.sessionSecret);
+    return { user, token };
   }
 }

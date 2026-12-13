@@ -46,6 +46,15 @@ export function createAuthRouter(authService: AuthService, requireAuth: RequestH
     }),
   );
 
+  router.post(
+    '/demo',
+    asyncHandler(async (req, res) => {
+      const result = await authService.demoUserLogin();
+      res.cookie(SESSION_COOKIE_NAME, result.token, buildCookieOptions(req));
+      res.status(200).json(result);
+    }),
+  );
+
   router.post('/logout', (req, res) => {
     const opts = buildCookieOptions(req);
     res.clearCookie(SESSION_COOKIE_NAME, {

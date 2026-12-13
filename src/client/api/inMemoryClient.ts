@@ -202,6 +202,15 @@ export function createInMemoryApiClient(): IApiClient {
       }
     },
 
+    async demoUserLogin() {
+      const candidate = users.get('seed-user');
+      if (!candidate) {
+        throw new ApiRequestError(404, 'DEMO_USER_NOT_FOUND', 'Demo account not found.');
+      }
+      currentUserId = candidate.uid;
+      return stripPassword(candidate);
+    },
+
     async logout() {
       currentUserId = null;
     },

@@ -111,6 +111,19 @@ export class HttpApiClient implements IApiClient {
     return data.user;
   }
 
+  async demoUserLogin(): Promise<PublicUser> {
+    this.cache.clear();
+    const data = await requestJson<{ user: PublicUser; token?: string }>('/api/auth/demo', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    if (data.token) {
+      writeStoredToken(data.token);
+    }
+    this.cache.set('auth:me', data.user, CACHE_TTL.AUTH_ME_MS);
+    return data.user;
+  }
+
   async logout(): Promise<void> {
     writeStoredToken(null);
     this.cache.clear();

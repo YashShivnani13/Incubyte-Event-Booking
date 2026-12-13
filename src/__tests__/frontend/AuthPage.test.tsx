@@ -97,4 +97,18 @@ describe('AuthPage & Role Routing (Frontend TDD)', () => {
     expect(portal).toHaveAttribute('data-mode', 'signin');
     expect(portal).toHaveAttribute('data-curtain', 'signin');
   });
+
+  it('provides a one-click Demo User login button on the sign-in screen without exposing admin access', async () => {
+    const user = userEvent.setup();
+    renderApp('/auth');
+
+    await screen.findByRole('heading', { name: /welcome back/i });
+    expect(screen.queryByRole('button', { name: /demo admin/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /demo user/i }));
+    expect(
+      await screen.findByRole('heading', { name: /upcoming events/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /admin dashboard/i })).not.toBeInTheDocument();
+  });
 });

@@ -71,6 +71,7 @@ export async function startServer() {
     storageBackendLabel: label,
     firebaseAuth,
     initialAdminEmail: config.initialAdminEmail,
+    disableDemoLogin: config.disableDemoLogin,
     registerFrontendRoutes,
   });
 

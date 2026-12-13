@@ -68,6 +68,7 @@ export interface TranslationCatalog {
     signInLink: string;
     passwordRuleLength: string;
     passwordRuleMix: string;
+    demoUserButton: string;
   };
   events: {
     pageTitle: string;
@@ -440,6 +441,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       signInLink: 'Sign in',
       passwordRuleLength: 'At least 6 characters',
       passwordRuleMix: 'Includes letters & numbers',
+      demoUserButton: 'Continue as Demo User',
     },
     events: {
       pageTitle: 'Upcoming Events',
@@ -968,6 +970,7 @@ export const TRANSLATIONS: Record<Language, TranslationCatalog> = {
       signInLink: 'लॉग इन करें',
       passwordRuleLength: 'कम से कम 6 अक्षर',
       passwordRuleMix: 'अक्षर और अंक दोनों शामिल हों',
+      demoUserButton: 'डेमो उपयोगकर्ता के रूप में लॉग इन करें',
     },
     events: {
       pageTitle: 'आगामी कार्यक्रम',

@@ -26,6 +26,7 @@ export interface IApiClient {
   getSessionUser(): Promise<PublicUser | null>;
   register(input: { displayName: string; email: string; password: string }): Promise<PublicUser>;
   login(email: string, password: string): Promise<PublicUser>;
+  demoUserLogin(): Promise<PublicUser>;
   logout(): Promise<void>;
   updateProfile(input: { displayName: string }): Promise<PublicUser>;
 

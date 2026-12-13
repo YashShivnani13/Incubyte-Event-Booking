@@ -188,6 +188,7 @@ describe('Client Caching & Loading Spinners (TDD)', () => {
         ...base,
         getSessionUser: () => sessionGate.promise,
         login: (email, password) => base.login(email, password),
+        demoUserLogin: () => base.demoUserLogin(),
         register: (input) => base.register(input),
         logout: () => base.logout(),
         updateProfile: (input) => base.updateProfile(input),

@@ -22,6 +22,7 @@ export interface CreateApiAppOptions {
   storageBackendLabel: StorageBackendLabel;
   firebaseAuth?: IFirebaseAuthProvider | null;
   initialAdminEmail?: string;
+  disableDemoLogin?: boolean;
   registerFrontendRoutes?: (app: Express) => void;
 }
 
@@ -36,6 +37,7 @@ export function createApiApp(options: CreateApiAppOptions): Express {
   const authService = new AuthService(store, options.sessionSecret, {
     firebaseAuth: options.firebaseAuth,
     initialAdminEmail: options.initialAdminEmail,
+    disableDemoLogin: options.disableDemoLogin,
   });
   const eventService = new EventService(store, store);
   const bookingService = new BookingService(store, store, store);

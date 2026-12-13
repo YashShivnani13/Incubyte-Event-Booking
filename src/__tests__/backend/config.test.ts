@@ -30,10 +30,31 @@ describe('Server Config & Frontend Secret Isolation', () => {
     expect(config.sessionSecret).toHaveLength(64);
   });
 
-  it('falls back cleanly when Firebase variables are omitted', () => {
+  it('falls back cleanly without hardcoding admin passwords when env variables are omitted', () => {
     const config = loadServerConfig({});
     expect(config.firebaseConfig).toBeNull();
     expect(config.sessionSecret).toHaveLength(64);
+    expect(config.initialAdminEmail).toBe('');
+    expect(config.initialAdminPassword).toBe('');
+    expect(config.disableDemoLogin).toBe(false);
+  });
+
+  it('loads admin bootstrap credentials and disableDemoLogin cleanly from env', () => {
+    const config = loadServerConfig({
+      ADMIN_EMAIL: ' Owner@Example.com ',
+      ADMIN_PASSWORD: 'StrongEnvPassword!99',
+      ADMIN_NAME: 'Platform Owner',
+      DISABLE_DEMO_LOGIN: 'true',
+    });
+    expect(config.initialAdminEmail).toBe('owner@example.com');
+    expect(config.initialAdminPassword).toBe('StrongEnvPassword!99');
+    expect(config.initialAdminName).toBe('Platform Owner');
+    expect(config.disableDemoLogin).toBe(true);
+
+    const enabledDemoConfig = loadServerConfig({
+      DISABLE_DEMO_LOGIN: 'false',
+    });
+    expect(enabledDemoConfig.disableDemoLogin).toBe(false);
   });
 
   it('never references Firebase or API keys inside src/client', () => {

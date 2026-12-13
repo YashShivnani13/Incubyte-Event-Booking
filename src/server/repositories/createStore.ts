@@ -39,20 +39,22 @@ async function ensureInitialSeedData(store: IAppStore, config: ServerConfig): Pr
   const userCount = await store.countUsers();
   let adminUid = 'seed-admin';
 
-  const existingConfiguredAdmin = await store.getUserByEmail(config.initialAdminEmail);
-  if (!existingConfiguredAdmin) {
-    const createdAdmin = await store.createUser({
-      email: config.initialAdminEmail,
-      displayName: config.initialAdminName,
-      role: 'admin',
-      passwordHash: hashPassword(config.initialAdminPassword),
-    });
-    adminUid = createdAdmin.uid;
-  } else if (existingConfiguredAdmin.role !== 'admin') {
-    const promoted = await store.promoteUserToAdmin(existingConfiguredAdmin.uid);
-    adminUid = promoted.uid;
-  } else {
-    adminUid = existingConfiguredAdmin.uid;
+  if (config.initialAdminEmail) {
+    const existingConfiguredAdmin = await store.getUserByEmail(config.initialAdminEmail);
+    if (!existingConfiguredAdmin && config.initialAdminPassword) {
+      const createdAdmin = await store.createUser({
+        email: config.initialAdminEmail,
+        displayName: config.initialAdminName,
+        role: 'admin',
+        passwordHash: hashPassword(config.initialAdminPassword),
+      });
+      adminUid = createdAdmin.uid;
+    } else if (existingConfiguredAdmin && existingConfiguredAdmin.role !== 'admin') {
+      const promoted = await store.promoteUserToAdmin(existingConfiguredAdmin.uid);
+      adminUid = promoted.uid;
+    } else if (existingConfiguredAdmin) {
+      adminUid = existingConfiguredAdmin.uid;
+    }
   }
 
   if (userCount === 0) {

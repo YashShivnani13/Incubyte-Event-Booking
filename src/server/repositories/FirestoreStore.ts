@@ -3,7 +3,6 @@ import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   collection,
   doc,
-  getAggregateFromServer,
   getCountFromServer,
   getDoc,
   getDocs,
@@ -15,7 +14,6 @@ import {
   runTransaction,
   setDoc,
   startAfter,
-  sum,
   updateDoc,
   where,
   writeBatch,
@@ -56,6 +54,20 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
     }
   }
   return cleaned as T;
+}
+
+function isFailedPreconditionError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') {
+    return false;
+  }
+  const code = (err as { code?: unknown }).code;
+  const message = String((err as { message?: unknown }).message ?? '');
+  return (
+    code === 'failed-precondition' ||
+    code === 9 ||
+    message.includes('FAILED_PRECONDITION') ||
+    message.includes('requires an index')
+  );
 }
 
 export class FirestoreStore implements IAppStore {
@@ -356,16 +368,31 @@ export class FirestoreStore implements IAppStore {
     }
     const existing = snap.data() as EventRecord;
 
-    const confirmedBookings = await getDocs(
-      query(
-        collection(this.db, 'bookings'),
-        where('eventId', '==', eventId),
-        where('status', '==', 'confirmed'),
-        limit(1),
-      ),
-    );
+    let hasConfirmedBooking = false;
+    try {
+      const confirmedBookings = await getDocs(
+        query(
+          collection(this.db, 'bookings'),
+          where('eventId', '==', eventId),
+          where('status', '==', 'confirmed'),
+          limit(1),
+        ),
+      );
+      hasConfirmedBooking = !confirmedBookings.empty;
+    } catch (err) {
+      if (!isFailedPreconditionError(err)) {
+        throw err;
+      }
+      // Fallback to single-field automatic index when composite index (eventId, status) is unavailable
+      const eventBookings = await getDocs(
+        query(collection(this.db, 'bookings'), where('eventId', '==', eventId)),
+      );
+      hasConfirmedBooking = eventBookings.docs.some(
+        (item) => (item.data() as BookingRecord).status === 'confirmed',
+      );
+    }
 
-    if (!confirmedBookings.empty) {
+    if (hasConfirmedBooking) {
       throw new ConflictError(
         'Cannot delete an event with confirmed bookings.',
         'HAS_CONFIRMED_BOOKINGS',
@@ -384,15 +411,28 @@ export class FirestoreStore implements IAppStore {
   }
 
   async listBookingsByUser(userId: string): Promise<BookingRecord[]> {
-    const snap = await getDocs(
-      query(
-        collection(this.db, 'bookings'),
-        where('userId', '==', userId),
-        orderBy('createdAtIso', 'desc'),
-        limit(100),
-      ),
-    );
-    return snap.docs.map((item) => item.data() as BookingRecord);
+    try {
+      const snap = await getDocs(
+        query(
+          collection(this.db, 'bookings'),
+          where('userId', '==', userId),
+          orderBy('createdAtIso', 'desc'),
+          limit(100),
+        ),
+      );
+      return snap.docs.map((item) => item.data() as BookingRecord);
+    } catch (err) {
+      if (!isFailedPreconditionError(err)) {
+        throw err;
+      }
+      // Fallback to single-field automatic index + in-memory sort when composite index (userId, createdAtIso) is unavailable
+      const snap = await getDocs(
+        query(collection(this.db, 'bookings'), where('userId', '==', userId), limit(100)),
+      );
+      return snap.docs
+        .map((item) => item.data() as BookingRecord)
+        .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso));
+    }
   }
 
   async listBookingsByEvent(eventId: string): Promise<BookingRecord[]> {
@@ -469,28 +509,28 @@ export class FirestoreStore implements IAppStore {
       };
     }
 
-    // First-time backfill via Firestore server-side aggregate queries (4 index reads instead of 400 docs)
-    const [totalEventsSnap, totalBookingsSnap, confirmedCountSnap, confirmedSumSnap] =
-      await Promise.all([
-        getCountFromServer(collection(this.db, 'events')),
-        getCountFromServer(collection(this.db, 'bookings')),
-        getCountFromServer(query(collection(this.db, 'bookings'), where('status', '==', 'confirmed'))),
-        getAggregateFromServer(
-          query(collection(this.db, 'bookings'), where('status', '==', 'confirmed')),
-          {
-            ticketsSold: sum('tickets'),
-            confirmedRevenuePaise: sum('totalPricePaise'),
-          },
-        ),
-      ]);
+    // First-time backfill using only built-in automatic single-field indexes (avoids composite sum() index requirement)
+    const [totalEventsSnap, totalBookingsSnap, confirmedBookingsSnap] = await Promise.all([
+      getCountFromServer(collection(this.db, 'events')),
+      getCountFromServer(collection(this.db, 'bookings')),
+      getDocs(query(collection(this.db, 'bookings'), where('status', '==', 'confirmed'))),
+    ]);
+
+    let ticketsSold = 0;
+    let confirmedRevenuePaise = 0;
+    for (const item of confirmedBookingsSnap.docs) {
+      const booking = item.data() as BookingRecord;
+      ticketsSold += Number(booking.tickets ?? 0);
+      confirmedRevenuePaise += Number(booking.totalPricePaise ?? 0);
+    }
 
     const stats: AdminOverviewStats = {
       totalEvents: totalEventsSnap.data().count,
       upcomingEvents,
       totalBookings: totalBookingsSnap.data().count,
-      confirmedBookings: confirmedCountSnap.data().count,
-      ticketsSold: Number(confirmedSumSnap.data().ticketsSold ?? 0),
-      confirmedRevenuePaise: Number(confirmedSumSnap.data().confirmedRevenuePaise ?? 0),
+      confirmedBookings: confirmedBookingsSnap.size,
+      ticketsSold,
+      confirmedRevenuePaise,
     };
 
     await setDoc(overviewRef, {

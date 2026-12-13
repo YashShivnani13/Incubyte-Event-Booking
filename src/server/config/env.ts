@@ -18,6 +18,7 @@ export interface ServerConfig {
   initialAdminEmail: string;
   initialAdminPassword: string;
   initialAdminName: string;
+  disableDemoLogin: boolean;
 }
 
 export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -32,6 +33,10 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
   const messagingSenderId = env.FIREBASE_MESSAGING_SENDER_ID?.trim() || '';
   const appId = env.FIREBASE_APP_ID?.trim() || '';
   const measurementId = env.FIREBASE_MEASUREMENT_ID?.trim() || '';
+  const initialAdminEmail = env.ADMIN_EMAIL?.trim().toLowerCase() || '';
+  const initialAdminPassword = env.ADMIN_PASSWORD?.trim() || '';
+  const initialAdminName = env.ADMIN_NAME?.trim() || 'Stagepass Admin';
+  const disableDemoLogin = env.DISABLE_DEMO_LOGIN?.trim().toLowerCase() === 'false';
 
   const firebaseConfig: FirebaseServerConfig | null =
     apiKey && projectId && appId
@@ -61,8 +66,9 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     nodeEnv,
     sessionSecret,
     firebaseConfig,
-    initialAdminEmail: 'yash@admin.com',
-    initialAdminPassword: 'yash@admin.com',
-    initialAdminName: 'Yash Admin',
+    initialAdminEmail,
+    initialAdminPassword,
+    initialAdminName,
+    disableDemoLogin,
   };
 }
